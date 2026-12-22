@@ -111,7 +111,7 @@ internal fun SignInScreen(modifier: Modifier = Modifier) {
     }
 }
 
-private fun siteUrl(page: String) = StreamMuxConfig.LINK_URL.substringBeforeLast('/') + "/$page"
+internal fun siteUrl(page: String) = StreamMuxConfig.LINK_URL.substringBeforeLast('/') + "/$page"
 
 @Composable
 private fun ColumnScope.Form(link: DeviceLinkAuthState, onCreateAccount: () -> Unit) {

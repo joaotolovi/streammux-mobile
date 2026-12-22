@@ -247,13 +247,16 @@ private fun CoroutineScope.launchStreamSearchTasks(
             )
             log.d { "Fetching streams from: $url" }
             val group = runCatchingUnlessCancelled {
-                val payload = fetchAddonResponseText(url = url, forceRefresh = forceRefresh)
-                StreamParser.parse(
-                    payload = payload,
-                    addonName = addon.addonName,
-                    addonId = addon.addonId,
-                    addonLogo = addon.manifest.logoUrl,
-                )
+                suspend fun ask(refresh: Boolean): List<StreamItem> = stream.streammux.app.PlanState.hear(
+                    request = url,
+                    answer = StreamParser.parse(
+                        payload = fetchAddonResponseText(url = url, forceRefresh = refresh),
+                        addonName = addon.addonName,
+                        addonId = addon.addonId,
+                        addonLogo = addon.manifest.logoUrl,
+                    ),
+                ) { ask(refresh = true) }
+                ask(forceRefresh)
             }.fold(
                 onSuccess = { streams ->
                     log.d { "Got ${streams.size} streams from ${addon.addonName}" }

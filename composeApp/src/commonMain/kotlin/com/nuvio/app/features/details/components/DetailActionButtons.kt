@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -56,7 +59,9 @@ import nuvio.composeapp.generated.resources.hero_remove_from_library
 import nuvio.composeapp.generated.resources.playback_unavailable
 import nuvio.composeapp.generated.resources.random_episode_title
 import nuvio.composeapp.generated.resources.shuffle_stop
+import nuvio.composeapp.generated.resources.smx_plan_missing
 import org.jetbrains.compose.resources.stringResource
+import stream.streammux.app.PlanState
 import stream.streammux.app.PlayReadiness
 
 data class DetailSecondaryAction(
@@ -77,11 +82,13 @@ fun DetailActionButtons(
     secondaryActions: List<DetailSecondaryAction> = emptyList(),
     actionsMenuLabel: String = stringResource(Res.string.details_actions_menu_label),
     isTablet: Boolean = false,
+    missingPlan: PlanState.Missing? = null,
     onPlayClick: () -> Unit = {},
     onPlayLongClick: (() -> Unit)? = null,
 ) {
     val playPainter = appIconPainter(AppIconResource.PlayerPlay)
     val waiting = PlayReadiness.isWaiting()
+    val locked = missingPlan != null && !waiting
     val buttonHeight = if (isTablet) 56.dp else 52.dp
     val iconButtonSize = buttonHeight
     val playShape = RoundedCornerShape(40.dp)
@@ -112,14 +119,14 @@ fun DetailActionButtons(
                     .weight(1f)
                     .height(buttonHeight),
                 shape = playShape,
-                color = if (playEnabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (playEnabled) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                color = if (playEnabled && !locked) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = if (locked) MaterialTheme.colorScheme.onSurfaceVariant else if (playEnabled) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .combinedClickable(
-                            enabled = playEnabled && !waiting,
+                            enabled = playEnabled && !waiting && !locked,
                             onClick = {
                                 onPlayClick()
                             },
@@ -131,13 +138,13 @@ fun DetailActionButtons(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (waiting) PlayReadiness.Searching(isTablet) else Icon(
-                        painter = playPainter,
+                        painter = if (locked) rememberVectorPainter(Icons.Rounded.Lock) else playPainter,
                         contentDescription = null,
                         modifier = Modifier.size(if (isTablet) 20.dp else 18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (waiting) PlayReadiness.label() else playLabel,
+                        text = if (waiting) PlayReadiness.label() else if (locked) stringResource(Res.string.smx_plan_missing) else playLabel,
                         style = if (isTablet) {
                             MaterialTheme.typography.titleMedium
                         } else {
@@ -268,34 +275,39 @@ fun DetailActions(
             onClick = onClick,
         )
     }
-    DetailActionButtons(
-        playLabel = if (playEnabled) playLabel else stringResource(Res.string.playback_unavailable),
-        playEnabled = playEnabled,
-        pinnedAction = shuffleAction?.takeIf { shuffleEnabled },
-        secondaryActions = buildList {
-            if (!shuffleEnabled) shuffleAction?.let(::add)
-            add(
-                DetailSecondaryAction(
-                    label = stringResource(if (isWatched) Res.string.hero_mark_unwatched else Res.string.hero_mark_watched),
-                    icon = if (isWatched) Icons.Default.CheckCircle else Icons.Default.CheckCircleOutline,
-                    isActive = isWatched,
-                    onClick = onWatchedClick,
-                ),
-            )
-            add(
-                DetailSecondaryAction(
-                    label = stringResource(if (isSaved) Res.string.hero_remove_from_library else Res.string.hero_add_to_library),
-                    icon = if (isSaved) Icons.Default.Bookmark else Icons.Default.Add,
-                    isActive = isSaved,
-                    onClick = onSaveClick,
-                    onLongClick = onSaveLongClick,
-                ),
-            )
-        },
-        isTablet = isTablet,
-        onPlayClick = onPlayClick,
-        onPlayLongClick = onPlayLongClick,
-    )
+    val missingPlan = PlanState.missing()
+    Column {
+        DetailActionButtons(
+            playLabel = if (playEnabled) playLabel else stringResource(Res.string.playback_unavailable),
+            playEnabled = playEnabled,
+            pinnedAction = shuffleAction?.takeIf { shuffleEnabled },
+            secondaryActions = buildList {
+                if (!shuffleEnabled) shuffleAction?.let(::add)
+                add(
+                    DetailSecondaryAction(
+                        label = stringResource(if (isWatched) Res.string.hero_mark_unwatched else Res.string.hero_mark_watched),
+                        icon = if (isWatched) Icons.Default.CheckCircle else Icons.Default.CheckCircleOutline,
+                        isActive = isWatched,
+                        onClick = onWatchedClick,
+                    ),
+                )
+                add(
+                    DetailSecondaryAction(
+                        label = stringResource(if (isSaved) Res.string.hero_remove_from_library else Res.string.hero_add_to_library),
+                        icon = if (isSaved) Icons.Default.Bookmark else Icons.Default.Add,
+                        isActive = isSaved,
+                        onClick = onSaveClick,
+                        onLongClick = onSaveLongClick,
+                    ),
+                )
+            },
+            isTablet = isTablet,
+            missingPlan = missingPlan,
+            onPlayClick = onPlayClick,
+            onPlayLongClick = onPlayLongClick,
+        )
+        if (missingPlan != null) PlanState.Hint(missingPlan, Modifier.widthIn(max = if (isTablet) 520.dp else 420.dp))
+    }
 }
 
 @Composable

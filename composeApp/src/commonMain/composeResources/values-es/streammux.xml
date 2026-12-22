@@ -17,4 +17,7 @@
     <string name="smx_signin_cancel">Cancelar</string>
     <string name="smx_signin_create">¿No tienes cuenta? Crea una</string>
     <string name="smx_play_waiting">Buscando el stream…</string>
+    <string name="smx_plan_missing">Sin plan activo</string>
+    <string name="smx_plan_missing_hint">Activa tu plan en streammux.stream para ver.</string>
+    <string name="smx_plan_missing_managed">Pide a quien administra tu acceso que lo renueve.</string>
 </resources>

@@ -13,9 +13,11 @@ import com.nuvio.app.features.settings.SettingsCategory
 import com.nuvio.app.features.settings.SettingsPage
 import com.nuvio.app.features.settings.visiblePlaybackSections
 import com.nuvio.app.features.streams.StreamAutoPlayMode
+import com.nuvio.app.features.streams.StreamParser
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -73,5 +75,24 @@ class StreamMuxHooksTest {
     fun ourServerAndColors() {
         assertEquals(StreamMuxConfig.API_URL, ServerConfigurationRepository.active.value.backendUrl)
         assertEquals(StreamMux.palette, ThemeColors.getColorPalette(AppTheme.WHITE))
+    }
+
+    @Test
+    fun withoutAPlanTheSearchSaysSoAndOffersNothing() {
+        val refusal = StreamParser.parse(
+            """{"streams":[{"name":"StreamMux","externalUrl":"${StreamMuxConfig.API_URL}/account?upgrade=1"}]}""", "StreamMux", "smx",
+        )
+        val film = StreamParser.parse("""{"streams":[{"url":"${StreamMuxConfig.API_URL}/mux/1/playlist.m3u8"}]}""", "StreamMux", "smx")
+
+        assertEquals(refusal, PlanState.hear("https://example.com/stream/movie/tt1.json", refusal) {})
+        assertNull(PlanState.missing.value)
+
+        assertTrue(PlanState.hear("${StreamMuxConfig.API_URL}/stremio/a/b/stream/movie/tt1.json", refusal) {}.isEmpty())
+        assertEquals(false, PlanState.missing.value?.managed)
+        PlanState.hear("${StreamMuxConfig.API_URL}/managed/a/b/stream/movie/tt1.json", refusal) {}
+        assertEquals(true, PlanState.missing.value?.managed)
+
+        assertEquals(film, PlanState.hear("${StreamMuxConfig.API_URL}/stremio/a/b/stream/movie/tt1.json", film) {})
+        assertNull(PlanState.missing.value)
     }
 }
