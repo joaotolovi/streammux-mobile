@@ -57,6 +57,7 @@ import nuvio.composeapp.generated.resources.playback_unavailable
 import nuvio.composeapp.generated.resources.random_episode_title
 import nuvio.composeapp.generated.resources.shuffle_stop
 import org.jetbrains.compose.resources.stringResource
+import stream.streammux.app.PlayReadiness
 
 data class DetailSecondaryAction(
     val label: String,
@@ -80,6 +81,7 @@ fun DetailActionButtons(
     onPlayLongClick: (() -> Unit)? = null,
 ) {
     val playPainter = appIconPainter(AppIconResource.PlayerPlay)
+    val waiting = PlayReadiness.isWaiting()
     val buttonHeight = if (isTablet) 56.dp else 52.dp
     val iconButtonSize = buttonHeight
     val playShape = RoundedCornerShape(40.dp)
@@ -117,7 +119,7 @@ fun DetailActionButtons(
                     modifier = Modifier
                         .fillMaxWidth()
                         .combinedClickable(
-                            enabled = playEnabled,
+                            enabled = playEnabled && !waiting,
                             onClick = {
                                 onPlayClick()
                             },
@@ -128,14 +130,14 @@ fun DetailActionButtons(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
+                    if (waiting) PlayReadiness.Searching(isTablet) else Icon(
                         painter = playPainter,
                         contentDescription = null,
                         modifier = Modifier.size(if (isTablet) 20.dp else 18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = playLabel,
+                        text = if (waiting) PlayReadiness.label() else playLabel,
                         style = if (isTablet) {
                             MaterialTheme.typography.titleMedium
                         } else {

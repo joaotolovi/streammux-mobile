@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Upstream's debug build renames the app; this wins over it. -->
+<resources>
+    <string name="app_name">StreamMux</string>
+</resources>

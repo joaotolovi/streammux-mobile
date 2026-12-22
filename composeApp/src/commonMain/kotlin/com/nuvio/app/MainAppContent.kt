@@ -216,6 +216,7 @@ import kotlinx.coroutines.withContext
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import stream.streammux.app.StreamMuxConfig
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -2092,7 +2093,7 @@ internal fun MainAppContent(
                 onStartFromBeginning = selectedContinueWatchingForActions
                     ?.takeIf { !it.isNextUp && canPlayContinueWatching(it) }
                     ?.let { item -> { onContinueWatchingStartFromBeginning(item) } },
-                onPlayManually = selectedContinueWatchingForActions
+                onPlayManually = selectedContinueWatchingForActions?.takeUnless { StreamMuxConfig.ENABLED }
                     ?.let { item -> { onContinueWatchingPlayManually(item) } },
                 onMarkWatched = selectedContinueWatchingForActions
                     ?.takeIf { it.canMarkWatched() }

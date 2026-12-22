@@ -42,6 +42,7 @@ import nuvio.composeapp.generated.resources.action_play
 import nuvio.composeapp.generated.resources.player_error_mpv_unavailable
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import stream.streammux.app.StreamMux
 
 private const val TAG = "NuvioiOSPlayer"
 
@@ -361,7 +362,7 @@ actual fun PlatformPlayerSurface(
         bridge.loadFileWithAudio(
             videoUrl = sourceUrl,
             audioUrl = sourceAudioUrl,
-            headersJson = encodePlaybackHeadersForBridge(sourceHeaders),
+            headersJson = encodePlaybackHeadersForBridge(StreamMux.playerHeaders(sourceUrl, sourceHeaders)),
             subtitlesJson = encodeExternalSubtitlesForBridge(externalSubtitles),
             lavfOptions = clearKeys?.let(::clearKeyLavfOptions).orEmpty(),
         )

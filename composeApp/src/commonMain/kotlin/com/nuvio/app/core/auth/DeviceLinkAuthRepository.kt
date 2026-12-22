@@ -31,6 +31,7 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import stream.streammux.app.StreamMuxConfig
 
 sealed interface DeviceLinkAuthState {
     data object Idle : DeviceLinkAuthState
@@ -52,7 +53,7 @@ enum class DeviceLinkAuthFailure {
 object DeviceLinkAuthRepository {
     private const val maxConsecutivePollFailures = 3
     private const val maxPollAttempts = 120
-    private const val officialLinkUrl = "https://nuvio.tv/link"
+    private val officialLinkUrl = StreamMuxConfig.LINK_URL.ifEmpty { "https://nuvio.tv/link" }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val log = Logger.withTag("DeviceLinkAuthRepository")
     private val json = Json { ignoreUnknownKeys = true }

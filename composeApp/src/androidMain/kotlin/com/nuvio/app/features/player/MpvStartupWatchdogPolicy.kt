@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import stream.streammux.app.StreamMux
+
 // Ported from NuvioTV (MpvStartupWatchdogPolicy.kt) so both apps bound stalled libmpv startup the same way.
 internal object MpvStartupWatchdogPolicy {
     const val POLL_INTERVAL_MS = 500L
@@ -29,6 +31,7 @@ internal object MpvStartupWatchdogPolicy {
     )
 
     fun limitsFor(url: String, usenetSession: Boolean): Limits {
+        if (StreamMux.serves(url)) return (StreamMux.START_WAIT_MS / POLL_INTERVAL_MS).toInt().let { Limits(it, it) }
         val path = url.substringBefore('#').substringBefore('?').lowercase()
         val transportStream = path.endsWith(".m2ts") || path.endsWith(".mts") || path.endsWith(".ts")
         return if (usenetSession && transportStream) slowProbeLimits else defaultLimits

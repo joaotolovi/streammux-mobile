@@ -30,8 +30,9 @@ import nuvio.composeapp.generated.resources.compose_settings_root_privacy_policy
 import nuvio.composeapp.generated.resources.updates_debug_test_description
 import nuvio.composeapp.generated.resources.updates_debug_test_title
 import org.jetbrains.compose.resources.stringResource
+import stream.streammux.app.StreamMuxConfig
 
-private const val PRIVACY_POLICY_URL = "https://nuvio.tv/privacy-policy"
+private val PRIVACY_POLICY_URL = if (StreamMuxConfig.ENABLED) "https://streammux.stream/terms" else "https://nuvio.tv/privacy-policy"
 
 internal fun LazyListScope.aboutSettingsContent(
     isTablet: Boolean,
@@ -75,8 +76,10 @@ internal fun LazyListScope.aboutSettingsContent(
                 )
                 if (onCheckForUpdatesClick != null) {
                     SettingsGroupDivider(isTablet = isTablet)
-                    UpdateChannelSettingsRow(isTablet = isTablet)
-                    SettingsGroupDivider(isTablet = isTablet)
+                    if (!stream.streammux.app.StreamMuxConfig.ENABLED) {
+                        UpdateChannelSettingsRow(isTablet = isTablet)
+                        SettingsGroupDivider(isTablet = isTablet)
+                    }
                     SettingsNavigationRow(
                         title = stringResource(Res.string.compose_settings_root_check_updates_title),
                         description = stringResource(Res.string.compose_settings_root_check_updates_description),

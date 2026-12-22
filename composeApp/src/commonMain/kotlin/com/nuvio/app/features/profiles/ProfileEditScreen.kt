@@ -55,6 +55,7 @@ import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import stream.streammux.app.StreamMuxConfig
 
 @Composable
 fun ProfileEditScreen(
@@ -486,14 +487,14 @@ private fun ProfileIdentityCard(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = listOf(
+                        text = listOfNotNull(
                             if (isNew) {
                                 stringResource(Res.string.profile_new)
                             } else {
                                 profileIndex?.let { stringResource(Res.string.profile_label_number, it) }
                                     ?: stringResource(Res.string.profile_unnamed)
                             },
-                            if (usesPrimaryAddons) {
+                            if (StreamMuxConfig.ENABLED) null else if (usesPrimaryAddons) {
                                 stringResource(Res.string.profile_primary_addons_on)
                             } else {
                                 stringResource(Res.string.profile_primary_addons_off)
@@ -524,7 +525,7 @@ private fun ProfileIdentityCard(
                 placeholder = stringResource(Res.string.profile_name_placeholder),
             )
 
-            ProfileOptionRow(
+            if (!StreamMuxConfig.ENABLED) ProfileOptionRow(
                 title = stringResource(Res.string.profile_use_primary_addons),
                 description = stringResource(Res.string.profile_use_primary_addons_description),
                 checked = usesPrimaryAddons,

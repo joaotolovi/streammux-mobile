@@ -27,6 +27,8 @@ import nuvio.composeapp.generated.resources.app_brand_name
 import nuvio.composeapp.generated.resources.launch_symbol
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import stream.streammux.app.StreamMuxConfig
+import stream.streammux.app.LaunchMark
 
 internal val LocalLaunchAnimationLoading = staticCompositionLocalOf<((Boolean) -> Unit)?> { null }
 
@@ -34,6 +36,7 @@ internal val LocalLaunchIcon = staticCompositionLocalOf { AppIconOption.ORIGINAL
 
 @Composable
 internal fun LaunchAnimation(onFinished: () -> Unit) {
+    if (StreamMuxConfig.ENABLED) return LaunchMark(onFinished)
     val currentOnFinished by rememberUpdatedState(onFinished)
     val icon = LocalLaunchIcon.current
     val animationPath = if (icon == AppIconOption.ORIGINAL) {

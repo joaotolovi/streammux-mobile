@@ -23,6 +23,7 @@ import nuvio.composeapp.generated.resources.person_role_creator
 import nuvio.composeapp.generated.resources.person_role_director
 import nuvio.composeapp.generated.resources.person_role_writer
 import org.jetbrains.compose.resources.stringResource
+import stream.streammux.app.StreamMuxConfig
 
 internal typealias ContentPlayAction = (
     type: String,
@@ -87,7 +88,7 @@ internal fun DetailsDestination(
         episodeFocus = route.episodeFocus,
         onBack = onBack,
         onPlay = onPlay,
-        onPlayManually = onPlayManually,
+        onPlayManually = onPlayManually.takeUnless { StreamMuxConfig.ENABLED },
         onOpenMeta = onOpenMeta,
         onCastClick = { person, avatarTransitionKey ->
             val tmdbId = person.tmdbId

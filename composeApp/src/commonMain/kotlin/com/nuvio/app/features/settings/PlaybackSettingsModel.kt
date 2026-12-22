@@ -3,6 +3,7 @@ package com.nuvio.app.features.settings
 import com.nuvio.app.features.player.AndroidPlaybackEngine
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
+import stream.streammux.app.StreamMux
 
 internal enum class PlaybackSection(
     val page: SettingsPage,
@@ -25,7 +26,7 @@ internal fun visiblePlaybackSections(
     engine: AndroidPlaybackEngine,
     p2pVisible: Boolean,
 ): List<PlaybackSection> = PlaybackSection.entries.filter { section ->
-    when (section) {
+    StreamMux.showsSettings(section.page) && when (section) {
         PlaybackSection.Buffer -> !ios && engine != AndroidPlaybackEngine.Libmpv
         PlaybackSection.P2p -> p2pVisible
         else -> true

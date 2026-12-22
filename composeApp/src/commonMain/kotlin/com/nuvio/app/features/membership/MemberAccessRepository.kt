@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import stream.streammux.app.StreamMuxConfig
 
 private const val VerificationIntervalMs = 15L * 60L * 1_000L
 private val RetryDelaysMs = listOf(1_000L, 2_000L, 4_000L)
@@ -35,7 +36,7 @@ object MemberAccessRepository {
     private var verifiedAtMs = 0L
 
     fun ensureStarted() {
-        if (started) return
+        if (started || StreamMuxConfig.ENABLED) return
         started = true
         hydrateCachedAccess()
         scope.launch {

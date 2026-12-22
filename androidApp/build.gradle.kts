@@ -83,6 +83,14 @@ android {
         create("playstore") {
             dimension = "distribution"
         }
+        create("streammux") {
+            dimension = "distribution"
+            applicationId = "stream.streammux.mobile"
+            // Ours, raised on every release: 1.2.3 is code 10203.
+            val version = rootProject.file("streammux/version.txt").readText().trim()
+            versionName = version
+            versionCode = version.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
+        }
     }
 
     sourceSets.getByName("full") {
@@ -168,6 +176,7 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
+        if (variant.flavorName == "streammux") return@onVariants
         variant.applicationId.set("com.nuviodebug.com")
     }
     onVariants(selector().withBuildType("benchmark")) { variant ->
@@ -229,4 +238,4 @@ dependencies {
 
 extra["usenetSdkDirectory"] = androidComponents.sdkComponents.sdkDirectory.get().asFile.absolutePath
 extra["usenetNdkVersion"] = android.ndkVersion
-apply(from = rootProject.file("native/usenet/android.gradle.kts"))
+if (requestedTaskNames.none { "streammux" in it.lowercase() }) apply(from = rootProject.file("native/usenet/android.gradle.kts"))

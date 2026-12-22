@@ -107,6 +107,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+import stream.streammux.app.StreamMux
+import stream.streammux.app.StreamMuxConfig
 
 private const val TAG = "NuvioPlayer"
 private const val PLAYER_DIAGNOSTIC_TAG = "NuvioPlayerDiag"
@@ -827,6 +829,7 @@ private fun ExoPlayerSurface(
 
                 val isSourceError = error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW ||
                         error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED ||
+                        error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ||
                         error.cause?.toString()?.contains("UnrecognizedInputFormatException") == true
 
                 if (isSourceError && !stallSession.probeAttempted) {
@@ -2078,6 +2081,7 @@ private class NuvioLibmpvView(
         mpv.setOptionString("msg-level", "all=warn")
         mpv.setOptionString("user-agent", PlayerPlaybackNetworking.DEFAULT_USER_AGENT)
         // Android has no youtube-dl, so mpv's fallback to it can only fail and bury the real error.
+        if (StreamMuxConfig.ENABLED) mpv.setOptionString("network-timeout", "${StreamMux.START_WAIT_MS / 1_000}")
         mpv.setOptionString("ytdl", "no").logIfMpvError("ytdl")
         mpv.setOptionString("tls-verify", "yes")
         mpv.setOptionString("tls-ca-file", "${context.filesDir.path}/cacert.pem")

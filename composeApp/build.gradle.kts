@@ -270,6 +270,7 @@ val requestedGradleTasks = gradle.startParameter.taskNames.map { taskName ->
 }
 val requestedAndroidDistributions = requestedGradleTasks.mapNotNull { taskName ->
     when {
+        "streammux" in taskName -> "streammux"
         "playstore" in taskName -> "playstore"
         "full" in taskName -> "full"
         else -> null
@@ -293,13 +294,20 @@ val androidDistribution = (
         ?: requestedAndroidDistributions.singleOrNull()
         ?: "playstore"
     ).trim().lowercase()
-require(androidDistribution == "playstore" || androidDistribution == "full") {
+require(androidDistribution in setOf("playstore", "full", "streammux")) {
     "nuvio.android.distribution must be 'playstore' or 'full'."
 }
 val androidDistributionSourceDir = if (androidDistribution == "full") {
     "src/androidFull/kotlin"
 } else {
     "src/androidPlaystore/kotlin"
+}
+// The store edition with the updater of the full one.
+val streammuxAndroidSources = tasks.register<Sync>("streammuxAndroidSources") {
+    val updater = "com/nuvio/app/features/updater/**"
+    from("src/androidPlaystore/kotlin") { exclude(updater) }
+    from("src/androidFull/kotlin") { include(updater) }
+    into(layout.buildDirectory.dir("generated/streammux/androidKotlin"))
 }
 val runtimeLocalProperties = Properties().apply {
     val file = rootProject.file("local.properties")
@@ -323,8 +331,9 @@ fun runtimeConfigBoolean(key: String, default: Boolean): Boolean =
 val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generateRuntimeConfigs") {
     outputDir.set(generatedRuntimeConfigDir)
     localPropertiesFile.set(rootProject.layout.projectDirectory.file("local.properties"))
-    appVersionName.set(releaseAppVersionName)
-    appVersionCode.set(releaseAppVersionCode)
+    val streammuxVersion = rootProject.file("streammux/version.txt").readText().trim()
+    appVersionName.set(if (androidDistribution == "streammux") streammuxVersion else releaseAppVersionName)
+    appVersionCode.set(if (androidDistribution == "streammux") streammuxVersion.split(".").fold(0) { code, part -> code * 100 + part.toInt() } else releaseAppVersionCode)
     supabaseUrl.set(runtimeConfigValue("NUVIO_SUPABASE_URL"))
     supabaseAnonKey.set(runtimeConfigValue("NUVIO_SUPABASE_ANON_KEY"))
     supabaseFallbackUrl.set(runtimeConfigValue("NUVIO_SUPABASE_FALLBACK_URL"))
@@ -493,7 +502,7 @@ kotlin {
             kotlin.srcDir(generatedRuntimeConfigDir)
         }
         androidMain {
-            kotlin.srcDir(project.file(androidDistributionSourceDir))
+            kotlin.srcDir(if (androidDistribution == "streammux") streammuxAndroidSources else project.file(androidDistributionSourceDir))
             if (androidDistribution == "full") {
                 kotlin.srcDir(fullCommonSourceDir)
             }
@@ -632,3 +641,6 @@ composeCompiler {
         reportsDestination = layout.buildDirectory.dir("compose_reports")
     }
 }
+
+extra["streammux"] = androidDistribution == "streammux"
+apply(from = rootProject.file("streammux/streammux.gradle"))

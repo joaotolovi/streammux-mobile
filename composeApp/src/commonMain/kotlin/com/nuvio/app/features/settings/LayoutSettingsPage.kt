@@ -30,6 +30,7 @@ import nuvio.composeapp.generated.resources.settings_nav_bar_glow_off
 import nuvio.composeapp.generated.resources.settings_nav_bar_glow_on
 import nuvio.composeapp.generated.resources.settings_nav_bar_summary
 import org.jetbrains.compose.resources.stringResource
+import stream.streammux.app.StreamMux
 
 internal fun LazyListScope.layoutSettingsContent(
     isTablet: Boolean,
@@ -69,7 +70,7 @@ internal fun LazyListScope.layoutSettingsContent(
             }
         }
     }
-    item {
+    if (StreamMux.showsSettings(SettingsPage.Streams)) item {
         SettingsSection(
             title = stringResource(Res.string.settings_appearance_section_streams),
             isTablet = isTablet,

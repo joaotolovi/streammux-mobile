@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smx_signin_title">Everything ready to watch.</string>
+    <string name="smx_signin_body">Sign in once. Your sources, languages and subtitles come with your account.</string>
+    <string name="smx_signin_site">Sign in on the website</string>
+    <string name="smx_signin_opening">Opening the website…</string>
+    <string name="smx_signin_waiting_title">Confirm on the website</string>
+    <string name="smx_signin_waiting_body">Check that the code is the same and tap Connect. Then come back here.</string>
+    <string name="smx_signin_open_again">Open the website again</string>
+    <string name="smx_signin_entering">Signing you in…</string>
+    <string name="smx_signin_expired">The code expired. Try again.</string>
+    <string name="smx_signin_failed">Could not sign in on the website. Check the connection and try again.</string>
+    <string name="smx_signin_or">or with your email</string>
+    <string name="smx_signin_email">Email</string>
+    <string name="smx_signin_password">Password</string>
+    <string name="smx_signin_submit">Sign in</string>
+    <string name="smx_signin_cancel">Cancel</string>
+    <string name="smx_signin_create">Don’t have an account? Create one</string>
+    <string name="smx_play_waiting">Finding the stream…</string>
+</resources>

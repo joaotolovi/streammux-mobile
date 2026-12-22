@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import stream.streammux.app.StreamMuxConfig
+import stream.streammux.app.settingsHome
 
 internal fun LazyListScope.settingsRootContent(
     isTablet: Boolean,
@@ -16,6 +18,7 @@ internal fun LazyListScope.settingsRootContent(
     onWatchPartyClick: (() -> Unit)? = null,
     category: SettingsCategory? = null,
 ) {
+    if (StreamMuxConfig.ENABLED) return settingsHome(isTablet, category, onPageClick, onSwitchProfileClick)
     SettingsCategory.entries.filter { category == null || it == category }.forEach { group ->
         item(key = group.name) {
             SettingsGroup(isTablet = isTablet) {

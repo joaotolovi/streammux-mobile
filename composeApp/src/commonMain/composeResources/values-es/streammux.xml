@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smx_signin_title">Todo listo para ver.</string>
+    <string name="smx_signin_body">Entra una vez. Tus fuentes, idiomas y subtítulos vienen con tu cuenta.</string>
+    <string name="smx_signin_site">Entrar desde el sitio web</string>
+    <string name="smx_signin_opening">Abriendo el sitio…</string>
+    <string name="smx_signin_waiting_title">Confirma en el sitio web</string>
+    <string name="smx_signin_waiting_body">Comprueba que el código sea el mismo y toca Conectar. Después vuelve aquí.</string>
+    <string name="smx_signin_open_again">Abrir el sitio otra vez</string>
+    <string name="smx_signin_entering">Entrando en tu cuenta…</string>
+    <string name="smx_signin_expired">El código venció. Inténtalo de nuevo.</string>
+    <string name="smx_signin_failed">No se pudo entrar desde el sitio web. Revisa la conexión e inténtalo de nuevo.</string>
+    <string name="smx_signin_or">o con tu correo</string>
+    <string name="smx_signin_email">Correo</string>
+    <string name="smx_signin_password">Contraseña</string>
+    <string name="smx_signin_submit">Entrar</string>
+    <string name="smx_signin_cancel">Cancelar</string>
+    <string name="smx_signin_create">¿No tienes cuenta? Crea una</string>
+    <string name="smx_play_waiting">Buscando el stream…</string>
+</resources>

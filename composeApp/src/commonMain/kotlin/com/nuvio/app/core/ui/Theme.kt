@@ -26,7 +26,7 @@ import nuvio.composeapp.generated.resources.jetbrains_sans_semibold
 import org.jetbrains.compose.resources.Font
 
 val LocalAppTheme = staticCompositionLocalOf { AppTheme.WHITE }
-val LocalThemePalette = staticCompositionLocalOf { ThemeColors.White }
+val LocalThemePalette = staticCompositionLocalOf { ThemeColors.getColorPalette(AppTheme.WHITE) }
 
 val MaterialTheme.themePalette: ThemeColorPalette
     @Composable

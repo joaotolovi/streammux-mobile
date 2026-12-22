@@ -1,6 +1,8 @@
 package com.nuvio.app.core.ui
 
 import androidx.compose.ui.graphics.Color
+import stream.streammux.app.StreamMux
+import stream.streammux.app.StreamMuxConfig
 
 data class ThemeColorPalette(
     val secondary: Color,
@@ -189,6 +191,6 @@ object ThemeColors {
         AppTheme.EMERALD -> Emerald
         AppTheme.AMBER -> Amber
         AppTheme.ROSE -> Rose
-        AppTheme.WHITE -> White
+        AppTheme.WHITE -> if (StreamMuxConfig.ENABLED) StreamMux.palette else White
     }
 }

@@ -41,6 +41,7 @@ import com.nuvio.app.isIos
 import com.nuvio.app.supportsPosterNavigationMotion
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+import stream.streammux.app.StreamMux
 
 internal sealed class SettingsSearchTarget {
     data class Page(val page: SettingsPage) : SettingsSearchTarget()
@@ -134,6 +135,7 @@ internal fun settingsSearchEntries(
         category: String = generalCategory,
         target: SettingsSearchTarget,
     ) {
+        if ((target as? SettingsSearchTarget.Page)?.let { StreamMux.showsSettings(it.page) } == false) return
         entries += SettingsSearchEntry(
             key = key,
             title = title,

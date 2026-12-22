@@ -25,9 +25,11 @@ import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
+import stream.streammux.app.StreamMux
+import stream.streammux.app.streamMuxPatience
 
 internal object PlayerPlaybackNetworking {
-    internal const val DEFAULT_USER_AGENT =
+    internal val DEFAULT_USER_AGENT = StreamMux.appAgent ?:
         "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
 
@@ -78,6 +80,7 @@ internal object PlayerPlaybackNetworking {
             .followRedirects(true)
             .followSslRedirects(true)
             .retryOnConnectionFailure(true)
+            .addInterceptor(streamMuxPatience)
             .addInterceptor(userAgentFallbackInterceptor)
             .addInterceptor(NetworkErrorInterceptor())
             .addInterceptor(SentryNetworkBreadcrumbInterceptor())

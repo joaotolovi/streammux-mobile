@@ -15,8 +15,9 @@ import kotlinx.serialization.json.put
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import stream.streammux.app.StreamMuxConfig
 
-private const val CLIENT_NAME = "Nuvio Mobile"
+private val CLIENT_NAME = if (StreamMuxConfig.ENABLED) "StreamMux" else "Nuvio Mobile"
 private val REGISTRATION_INTERVAL = 15.minutes
 
 internal data class DeviceClientMetadata(

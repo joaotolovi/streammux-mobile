@@ -2,8 +2,10 @@ package com.nuvio.app.features.player
 
 import android.net.Uri
 import android.util.Log
+import android.util.LruCache
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
@@ -20,7 +22,8 @@ import java.util.concurrent.TimeoutException
  * Gives HLS media playlists the init segment from [HlsParameterSetInit] when their segments need
  * it. Playlists are read whole and handed on, rewritten or not. Everything else passes straight
  * through, including the `data:` init segment, which [upstream] must therefore be able to open
- * (a DefaultDataSource can).
+ * (a DefaultDataSource can). An address named like a playlist may answer with the video file
+ * itself; that is handed on unread, as holding a whole film would exhaust the memory.
  */
 @OptIn(UnstableApi::class)
 internal class HlsParameterSetInitDataSource(
@@ -30,6 +33,7 @@ internal class HlsParameterSetInitDataSource(
 
     private var playlist: ByteArray? = null
     private var playlistReadPosition = 0
+    private var followedByUpstream = false
 
     override fun addTransferListener(transferListener: TransferListener) {
         upstream.addTransferListener(transferListener)
@@ -38,10 +42,18 @@ internal class HlsParameterSetInitDataSource(
     override fun open(dataSpec: DataSpec): Long {
         playlist = null
         playlistReadPosition = 0
+        followedByUpstream = false
         val length = upstream.open(dataSpec)
         if (dataSpec.position != 0L || !isPlaylist(dataSpec.uri, upstream.responseHeaders)) return length
 
-        val body = readAll(upstream)
+        val head = readHead(upstream)
+        videoFileMimeType(head)?.let { mimeType ->
+            videoFiles.put(dataSpec.uri.toString(), mimeType)
+            playlist = head
+            followedByUpstream = true
+            return length
+        }
+        val body = head + readAll(upstream)
         val baseUri = (upstream.uri ?: dataSpec.uri).toString()
         // Healthy streams pay for this check too, so a slow segment host must not hold up the start.
         val rewritten = resultWithin(CHECK_TIMEOUT_MS) {
@@ -57,7 +69,7 @@ internal class HlsParameterSetInitDataSource(
         val data = playlist ?: return upstream.read(buffer, offset, length)
         if (length == 0) return 0
         val remaining = data.size - playlistReadPosition
-        if (remaining <= 0) return C.RESULT_END_OF_INPUT
+        if (remaining <= 0) return if (followedByUpstream) upstream.read(buffer, offset, length) else C.RESULT_END_OF_INPUT
         val count = minOf(length, remaining)
         data.copyInto(buffer, offset, playlistReadPosition, playlistReadPosition + count)
         playlistReadPosition += count
@@ -105,11 +117,15 @@ internal class HlsParameterSetInitDataSource(
             HlsParameterSetInitDataSource(upstreamFactory.createDataSource(), upstreamFactory::createDataSource)
     }
 
-    private companion object {
-        const val CHECK_TIMEOUT_MS = 3_000L
-        const val SEGMENT_HEAD_STEP_BYTES = 4 * 1024
+    companion object {
+        /** Addresses named like a playlist that answered with a video file, and its type. */
+        val videoFiles = LruCache<String, String>(8)
 
-        fun isPlaylist(uri: Uri, headers: Map<String, List<String>>): Boolean {
+        private const val CHECK_TIMEOUT_MS = 3_000L
+        private const val SEGMENT_HEAD_STEP_BYTES = 4 * 1024
+        private const val HEAD_BYTES = 512
+
+        private fun isPlaylist(uri: Uri, headers: Map<String, List<String>>): Boolean {
             val path = uri.path.orEmpty().lowercase()
             if (path.endsWith(".m3u8") || path.endsWith(".m3u")) return true
             return headers.entries.any { (name, values) ->
@@ -117,7 +133,18 @@ internal class HlsParameterSetInitDataSource(
             }
         }
 
-        fun readAll(source: DataSource): ByteArray {
+        private fun readHead(source: DataSource): ByteArray {
+            val head = ByteArray(HEAD_BYTES)
+            var filled = 0
+            while (filled < head.size) {
+                val read = source.read(head, filled, head.size - filled)
+                if (read == C.RESULT_END_OF_INPUT) break
+                filled += read
+            }
+            return head.copyOf(filled)
+        }
+
+        private fun readAll(source: DataSource): ByteArray {
             val out = ByteArrayOutputStream()
             val chunk = ByteArray(16 * 1024)
             while (true) {
@@ -152,5 +179,17 @@ internal fun <T : Any> resultWithin(timeoutMs: Long, block: () -> T?): T? {
         task.cancel(true)
         Thread.currentThread().interrupt()
         throw InterruptedIOException()
+    }
+}
+
+/** The container the first bytes of a video file name; null for a playlist or anything else. */
+internal fun videoFileMimeType(head: ByteArray): String? {
+    fun at(offset: Int, vararg expected: Int) =
+        head.size >= offset + expected.size && expected.indices.all { head[offset + it] == expected[it].toByte() }
+    return when {
+        at(0, 0x1A, 0x45, 0xDF, 0xA3) -> MimeTypes.VIDEO_MATROSKA
+        at(4, 'f'.code, 't'.code, 'y'.code, 'p'.code) -> MimeTypes.VIDEO_MP4
+        at(0, 0x47) && at(188, 0x47) -> MimeTypes.VIDEO_MP2T
+        else -> null
     }
 }

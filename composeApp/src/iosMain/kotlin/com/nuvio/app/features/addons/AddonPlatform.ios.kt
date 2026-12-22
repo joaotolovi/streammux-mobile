@@ -24,6 +24,7 @@ import nuvio.composeapp.generated.resources.network_empty_response_body
 import nuvio.composeapp.generated.resources.network_request_failed_http
 import org.jetbrains.compose.resources.getString
 import platform.Foundation.NSUserDefaults
+import stream.streammux.app.StreamMux
 
 actual object AddonStorage {
     private const val addonUrlsKey = "installed_manifest_urls"
@@ -92,6 +93,7 @@ actual suspend fun httpGetText(url: String): String =
     addonHttpClient
         .get(url) {
             accept(ContentType.Application.Json)
+            StreamMux.headersFor(url).forEach { (name, value) -> header(name, value) }
         }
         .let { response ->
             val payload = response.bodyAsText()

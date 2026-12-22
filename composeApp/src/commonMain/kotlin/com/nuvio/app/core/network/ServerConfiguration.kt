@@ -4,6 +4,7 @@ import com.nuvio.app.core.build.AppFeaturePolicy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import stream.streammux.app.StreamMux
 
 data class ServerCapabilities(
     val emailPasswordAuth: Boolean,
@@ -49,7 +50,7 @@ object ServerConfigurationRepository {
     }
 }
 
-internal fun officialConfiguration() = ServerConfiguration(
+internal fun officialConfiguration() = StreamMux.server() ?: ServerConfiguration(
     backendUrl = SupabaseConfig.URL.trim().trimEnd('/'),
     publishableKey = SupabaseConfig.ANON_KEY.trim(),
     capabilities = ServerCapabilities(

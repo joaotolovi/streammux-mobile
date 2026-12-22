@@ -45,6 +45,7 @@ import nuvio.composeapp.generated.resources.settings_appearance_section_display
 import nuvio.composeapp.generated.resources.settings_appearance_section_theme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import stream.streammux.app.StreamMuxConfig
 
 internal fun LazyListScope.appearanceSettingsContent(
     isTablet: Boolean,
@@ -89,8 +90,8 @@ internal fun LazyListScope.appearanceSettingsContent(
                     isTablet = isTablet,
                     onCheckedChange = onAmoledToggle,
                 )
-                SettingsGroupDivider(isTablet = isTablet)
-                SettingsNavigationRow(
+                if (!StreamMuxConfig.ENABLED) SettingsGroupDivider(isTablet = isTablet)
+                if (!StreamMuxConfig.ENABLED) SettingsNavigationRow(
                     title = stringResource(Res.string.settings_appearance_app_icon),
                     description = stringResource(appIconState.selected.labelResource),
                     enabled = appIconState.pending == null,

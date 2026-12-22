@@ -1,3 +1,7 @@
+> **StreamMux for phones** is a modified version of [Nuvio Mobile](https://github.com/NuvioMedia/NuvioMobile), changed since December 2026 to sign in to a StreamMux
+> account and play from it. Same licence, GPL-3.0. What we changed is in [streammux/README.md](streammux/README.md).
+> It is not made or supported by the Nuvio project. What follows is the original README.
+
 <div align="center">
 
   <img src="https://nuvio.tv/assets/nuvio-app-logo-wordmark.webp" alt="Nuvio" width="320" />

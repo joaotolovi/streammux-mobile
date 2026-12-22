@@ -40,10 +40,10 @@ internal object AppUpdaterRepository {
     suspend fun getLatestChannelUpdate(channel: UpdateChannel): Result<AppUpdate> = runCatching {
         val response = httpRequestRaw(
             method = "GET",
-            url = "https://api.github.com/repos/NuvioMedia/NuvioMobile/${releasePath(channel)}",
+            url = (stream.streammux.app.StreamMux.updates ?: "https://api.github.com/repos/NuvioMedia/NuvioMobile/") + releasePath(channel),
             headers = mapOf(
                 "Accept" to "application/vnd.github+json",
-                "User-Agent" to "NuvioMobile",
+                "User-Agent" to (stream.streammux.app.StreamMux.appAgent ?: "NuvioMobile"),
             ),
             body = "",
         )

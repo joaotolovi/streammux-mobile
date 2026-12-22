@@ -1,0 +1,102 @@
+// StreamMux on top of Nuvio Mobile. Applied from composeApp/build.gradle.kts, for Android and iOS.
+//
+//   ./gradlew :androidApp:assembleStreammuxDebug     Android
+//   -Pstreammux=true                                 iOS, built from Xcode as the App Store edition
+//   -PstreammuxApiUrl=…  -PstreammuxLinkUrl=…        another server (tests)
+
+def enabled = ext.streammux || project.findProperty("streammux") == "true"
+def option = { String name, String fallback -> enabled ? (project.findProperty(name) ?: fallback).toString() : "" }
+
+abstract class StreamMuxConfig extends DefaultTask {
+    @Input abstract Property<Boolean> getOn()
+    @Input abstract Property<String> getApi()
+    @Input abstract Property<String> getLink()
+    @OutputDirectory abstract DirectoryProperty getOutput()
+
+    @TaskAction
+    void write() {
+        File file = new File(output.get().asFile, "stream/streammux/app/StreamMuxConfig.kt")
+        file.parentFile.mkdirs()
+        file.setText("""package stream.streammux.app
+
+/** Written by streammux/streammux.gradle. */
+object StreamMuxConfig {
+    const val ENABLED = ${on.get()}
+    const val API_URL = "${api.get()}"
+    const val LINK_URL = "${link.get()}"
+}
+""", "UTF-8")
+    }
+}
+
+def config = tasks.register("streammuxConfig", StreamMuxConfig) {
+    on.set(enabled)
+    api.set(option("streammuxApiUrl", "https://mystreamux.joaotolovi.com"))
+    link.set(option("streammuxLinkUrl", "https://streammux.stream/link"))
+    output.set(layout.buildDirectory.dir("generated/streammux/kotlin"))
+}
+project.extensions.getByName("kotlin").sourceSets.getByName("commonMain").kotlin.srcDir(config)
+
+// Upstream's texts and pictures with our name and art. Written on each build, so what upstream
+// adds or rewords follows by itself. `texts.xml` replaces upstream texts by name; a language
+// without its own replacement falls back to English.
+abstract class StreamMuxResources extends DefaultTask {
+    @InputDirectory @PathSensitive(PathSensitivity.RELATIVE) abstract DirectoryProperty getUpstream()
+    @InputDirectory @PathSensitive(PathSensitivity.RELATIVE) abstract DirectoryProperty getOurs()
+    @OutputDirectory abstract DirectoryProperty getOutput()
+
+    // The credit to Nuvio keeps its name.
+    static final List<String> KEEP = ["settings_licenses_attributions_nuvio", "compose_about_made_with"]
+    static final ENTRY = ~/(?s)[ \t]*<string\s+name="([^"]+)"[^>]*>(.*?)<\/string>[ \t]*\r?\n?/
+
+    static Map<String, String> entries(File file) {
+        Map<String, String> found = [:]
+        if (!file.isFile()) return found
+        def matcher = ENTRY.matcher(file.getText("UTF-8"))
+        while (matcher.find()) found[matcher.group(1)] = matcher.group()
+        return found
+    }
+
+    static String rename(String text) {
+        text.replaceAll(/\bNuvio(\s|&#160;)(Mobile|Sync)\b/, "StreamMux").replaceAll(/\bNuvio\b/, "StreamMux")
+    }
+
+    @TaskAction
+    void write() {
+        File from = upstream.get().asFile, mine = ours.get().asFile, out = output.get().asFile
+        out.deleteDir()
+        Set<String> replaced = entries(new File(mine, "values/texts.xml")).keySet()
+        from.eachFileRecurse(groovy.io.FileType.FILES) { File file ->
+            String path = from.toPath().relativize(file.toPath()).toString()
+            File target = new File(out, path)
+            target.parentFile.mkdirs()
+            if (file.name != "strings.xml") { target.bytes = file.bytes; return }
+            Map<String, String> own = entries(new File(mine, "${file.parentFile.name}/texts.xml"))
+            StringBuffer body = new StringBuffer()
+            def matcher = ENTRY.matcher(file.getText("UTF-8"))
+            while (matcher.find()) {
+                String name = matcher.group(1), whole = matcher.group()
+                String text = own[name] ?: name in replaced ? "" : KEEP.any { name.startsWith(it) } ? whole : rename(whole)
+                matcher.appendReplacement(body, java.util.regex.Matcher.quoteReplacement(text))
+            }
+            matcher.appendTail(body)
+            target.setText(body.toString(), "UTF-8")
+        }
+        mine.eachFileRecurse(groovy.io.FileType.FILES) { File file ->
+            if (file.name == "texts.xml") return
+            File target = new File(out, mine.toPath().relativize(file.toPath()).toString())
+            target.parentFile.mkdirs()
+            target.bytes = file.bytes
+        }
+    }
+}
+
+if (enabled) {
+    def resources = tasks.register("streammuxResources", StreamMuxResources) {
+        upstream.set(file("src/commonMain/composeResources"))
+        ours.set(rootProject.file("streammux/composeResources"))
+        output.set(layout.buildDirectory.dir("generated/streammux/composeResources"))
+    }
+    project.extensions.getByName("compose").extensions.getByName("resources")
+        .customDirectory("commonMain", resources.flatMap { it.output })
+}

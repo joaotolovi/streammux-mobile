@@ -29,6 +29,8 @@ import java.io.File
 import java.io.InputStream
 import kotlin.text.Charsets
 import java.util.concurrent.TimeUnit
+import stream.streammux.app.StreamMux
+import stream.streammux.app.deviceContext
 
 actual object AddonStorage {
     private const val preferencesName = "nuvio_addons"
@@ -91,6 +93,7 @@ internal object AddonHttpClientProvider {
     private var client = buildAddonHttpClient()
 
     fun initialize(context: Context) {
+        deviceContext = context.applicationContext
         if (client.cache != null) return
         client = buildAddonHttpClient(
             cache = Cache(
@@ -200,7 +203,7 @@ private suspend fun executeTextRequest(
     body: String = "",
 ): String = withContext(Dispatchers.IO) {
     val normalizedMethod = method.uppercase()
-    val sanitizedHeaders = headers.withoutAcceptEncoding()
+    val sanitizedHeaders = (headers + StreamMux.headersFor(url)).withoutAcceptEncoding()
     val builder = Request.Builder().url(url)
     sanitizedHeaders.forEach { (key, value) ->
         builder.header(key, value)

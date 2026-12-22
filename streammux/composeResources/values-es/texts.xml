@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Upstream texts about managing add-ons, which StreamMux does for the account. -->
+<resources>
+    <string name="home_empty_no_active_addons_message">Tu cuenta aún no tiene catálogos. Revísala en streammux.stream.</string>
+    <string name="home_empty_no_rows_message">Tu cuenta aún no tiene catálogos. Revísala en streammux.stream.</string>
+    <string name="discover_empty_no_catalogs_message">Tu cuenta aún no tiene catálogos. Revísala en streammux.stream.</string>
+    <string name="discover_empty_no_active_addons_message">Tu cuenta aún no tiene catálogos. Revísala en streammux.stream.</string>
+    <string name="store_empty_unavailable_message">Tu cuenta aún no tiene catálogos. Revísala en streammux.stream.</string>
+    <string name="streams_empty_load_failed_message">Inténtalo de nuevo en un momento o elige otro título.</string>
+    <string name="streams_empty_no_addons_message">Inténtalo de nuevo en un momento o elige otro título.</string>
+    <string name="streams_empty_no_stream_addon_message">Inténtalo de nuevo en un momento o elige otro título.</string>
+    <string name="streams_empty_no_streams_message">Inténtalo de nuevo en un momento o elige otro título.</string>
+    <string name="player_error_stream_expired">El stream dejó de responder. Vuelve y dale a reproducir otra vez.</string>
+    <string name="player_error_stream_removed">El stream dejó de responder. Vuelve y dale a reproducir otra vez.</string>
+    <string name="player_error_stream_unavailable">El stream dejó de responder. Vuelve y dale a reproducir otra vez.</string>
+    <string name="player_error_stream_blocked">El stream dejó de responder. Vuelve y dale a reproducir otra vez.</string>
+    <string name="player_error_source_invalid_content">El stream dejó de responder. Vuelve y dale a reproducir otra vez.</string>
+    <string name="details_load_failed_all_addons">No se pudieron abrir los detalles de este título. Inténtalo de nuevo en un momento.</string>
+    <string name="details_no_addon_meta">No se pudieron abrir los detalles de este título. Inténtalo de nuevo en un momento.</string>
+    <string name="streams_loading_subtitles">Cargando subtítulos…</string>
+    <string name="player_external_loading_subtitles">Cargando subtítulos…</string>
+    <string name="compose_player_select_addon_subtitle_first">Elige primero un subtítulo</string>
+    <string name="compose_search_empty_failed_message">La búsqueda no respondió. Inténtalo de nuevo en un momento.</string>
+    <string name="compose_search_empty_no_active_addons_title">La búsqueda aún no está disponible</string>
+    <string name="compose_search_empty_no_active_addons_message">Tu cuenta aún no tiene un catálogo de búsqueda. Revísala en streammux.stream.</string>
+    <string name="compose_search_empty_no_search_catalogs_message">Tu cuenta aún no tiene un catálogo de búsqueda. Revísala en streammux.stream.</string>
+    <string name="details_series_missing_numbers">Esta serie aún no tiene números de temporada o episodio.</string>
+    <string name="details_series_no_metadata">Esta serie aún no tiene detalles de los episodios.</string>
+    <string name="details_series_unpublished">Los episodios aún no se han publicado.</string>
+    <string name="streams_checking_more_addons">Buscando todavía…</string>
+    <string name="streams_empty_no_stream_addon_title">Ningún stream disponible</string>
+    <string name="player_error_unsupported_format">Este dispositivo no pudo reproducir este formato. Vuelve y dale a reproducir otra vez. [%1$s]</string>
+    <string name="theme_white">StreamMux</string>
+    <string name="generic_addon">StreamMux</string>
+    <string name="stream_info_subtitle_source_addon">StreamMux</string>
+</resources>
