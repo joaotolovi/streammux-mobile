@@ -20,4 +20,17 @@
     <string name="smx_plan_missing">Sem plano ativo</string>
     <string name="smx_plan_missing_hint">Ative seu plano em streammux.stream para assistir.</string>
     <string name="smx_plan_missing_managed">Peça a quem administra seu acesso para renovar.</string>
+    <string name="smx_tv_title">TV ao vivo</string>
+    <string name="smx_tv_tab">TV</string>
+    <string name="smx_tv_favorites">Favoritos</string>
+    <string name="smx_tv_recent">Recentes</string>
+    <string name="smx_tv_search">Buscar canais</string>
+    <string name="smx_tv_search_hint">Canal ou programa</string>
+    <string name="smx_tv_nothing">Nada encontrado com esse nome.</string>
+    <string name="smx_tv_no_guide">Sem programação</string>
+    <string name="smx_tv_down">Este canal está fora do ar agora. Tente outro.</string>
+    <string name="smx_tv_next">A seguir, %1$s: %2$s</string>
+    <string name="smx_tv_favorite">Favoritar</string>
+    <string name="smx_tv_fullscreen">Tela cheia</string>
+    <string name="smx_tv_close">Fechar</string>
 </resources>

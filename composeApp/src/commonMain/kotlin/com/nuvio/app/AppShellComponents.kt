@@ -142,6 +142,8 @@ internal fun AppTabHost(
                 )
             }
 
+            AppScreenTab.LiveTv -> stream.streammux.app.live.LiveTvScreen(Modifier.fillMaxSize())
+
             AppScreenTab.Library -> {
                 LibraryScreen(
                     modifier = Modifier.fillMaxSize(),
