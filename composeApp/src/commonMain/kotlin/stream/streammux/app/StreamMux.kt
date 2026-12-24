@@ -57,7 +57,7 @@ internal object StreamMux {
         "X-StreamMux-Device" to SyncClientIdentity.currentClientId(),
         "X-StreamMux-Device-Name" to headerText(currentDeviceClientMetadata().deviceName),
         "X-StreamMux-Plays" to describe(measuredPlayback()),
-    )
+    ) + listOfNotNull(network()?.let(Speed::known)?.let { "X-StreamMux-Speed" to it.toString() })
 
     /** The iOS player takes its headers per title; elsewhere the name is the player's default. */
     fun playerHeaders(url: String, headers: Map<String, String>): Map<String, String> =

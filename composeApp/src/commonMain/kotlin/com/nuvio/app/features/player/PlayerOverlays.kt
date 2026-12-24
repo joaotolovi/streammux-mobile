@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.nuvioTypeScale
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.action_retry
 import nuvio.composeapp.generated.resources.compose_player_episode_code_full
 import nuvio.composeapp.generated.resources.compose_player_go_back
 import nuvio.composeapp.generated.resources.compose_player_playback_error
@@ -283,6 +284,7 @@ internal fun PauseMetadataOverlay(
 internal fun ErrorModal(
     message: String,
     onDismiss: () -> Unit,
+    onRetry: (() -> Unit)? = null,
 ) {
     Box(
         modifier = Modifier
@@ -311,6 +313,11 @@ internal fun ErrorModal(
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (onRetry != null) {
+                androidx.compose.material3.TextButton(onClick = onRetry) {
+                    Text(stringResource(Res.string.action_retry), style = MaterialTheme.nuvioTypeScale.bodyLg.copy(fontWeight = FontWeight.Bold), color = Color.White)
+                }
+            }
             Surface(
                 modifier = Modifier
                     .padding(top = 4.dp)

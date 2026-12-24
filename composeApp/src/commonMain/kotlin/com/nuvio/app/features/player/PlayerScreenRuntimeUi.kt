@@ -281,6 +281,9 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                     },
                     onError = { message ->
                         if (!active.value || playbackKey != activePlaybackKey) return@PlatformPlayerSurface
+                        if (message != null && filmKeeper.caught(message) { maybeFailoverPlaybackEngine(resolvedAutoEngine) }) {
+                            return@PlatformPlayerSurface
+                        }
                         if (message != null && tryRefreshExpiredLinkAfterError(message)) {
                             return@PlatformPlayerSurface
                         }
@@ -585,7 +588,7 @@ private fun BoxScope.RenderPlaybackOverlays(
         metrics = metrics,
         horizontalSafePadding = horizontalSafePadding,
         onUnlock = { unlockPlayerControls() },
-        showOpeningOverlay = playerSettingsUiState.showLoadingOverlay && !initialLoadCompleted && errorMessage == null,
+        showOpeningOverlay = playerSettingsUiState.showLoadingOverlay && !initialLoadCompleted && errorMessage == null && !filmKeeper.goesOn,
         backdropArtwork = background ?: poster,
         logo = logo,
         title = title,
@@ -647,6 +650,7 @@ private fun BoxScope.RenderPlaybackOverlays(
         onContinueStillWatching = { if (!partyBlocksControl()) onStillWatchingContinue() },
         onExitStillWatching = { exitFromStillWatching() },
         errorMessage = errorMessage,
+        onRetryError = if (filmKeeper.canRetry) { { filmKeeper.retry() } } else null,
             onDismissError = {
                 flushWatchProgress()
                 args.onBack()

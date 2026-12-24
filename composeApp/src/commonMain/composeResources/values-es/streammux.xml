@@ -20,6 +20,7 @@
     <string name="smx_plan_missing">Sin plan activo</string>
     <string name="smx_plan_missing_hint">Activa tu plan en streammux.stream para ver.</string>
     <string name="smx_plan_missing_managed">Pide a quien administra tu acceso que lo renueve.</string>
+    <string name="smx_cannot_play">No se pudo reproducir este título ahora.</string>
     <string name="smx_tv_title">TV en vivo</string>
     <string name="smx_tv_tab">TV</string>
     <string name="smx_tv_favorites">Favoritos</string>

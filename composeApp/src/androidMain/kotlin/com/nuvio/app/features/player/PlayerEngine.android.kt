@@ -793,6 +793,7 @@ private fun ExoPlayerSurface(
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 syncPlayerViewKeepScreenOn()
+                stream.streammux.app.noteFilmError(sourceUrl, error)
                 Log.e(
                     PLAYER_DIAGNOSTIC_TAG,
                     "error attempt=${playbackDiagnostics.attempt} " +
@@ -1025,11 +1026,14 @@ private fun ExoPlayerSurface(
             }
         }
         exoPlayer.addAnalyticsListener(usenetStartupListener)
+        val filmLoads = stream.streammux.app.filmLoads(sourceUrl)
+        exoPlayer.addAnalyticsListener(filmLoads)
         onDispose {
             PlayerPictureInPictureManager.registerPausePlaybackCallback(null)
             PlayerPictureInPictureManager.registerTogglePlaybackCallback(null)
             exoPlayer.removeListener(listener)
             exoPlayer.removeAnalyticsListener(usenetStartupListener)
+            exoPlayer.removeAnalyticsListener(filmLoads)
             playerViewRef?.keepScreenOn = false
             subtitleSelectionJob?.cancel()
             sidecarController.stopSidecarAddonSubtitle(clearView = true)
@@ -2902,6 +2906,7 @@ private fun ExoPlayer.snapshot(): PlayerPlaybackSnapshot {
         playbackSpeed = playbackParameters.speed,
         videoWidth = videoWidth,
         videoHeight = videoHeight,
+        isFetching = this.isLoading,
     )
 }
 

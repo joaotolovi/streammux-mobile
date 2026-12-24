@@ -116,6 +116,7 @@ internal class PlayerScreenRuntime(
     var gestureController: PlayerGestureController? = null
 
     var controlsActivityTick by mutableStateOf(0)
+    val filmKeeper = stream.streammux.app.FilmKeeper(this)
     var controlsVisible by mutableStateOf(false)
     var showRemainingTime by mutableStateOf(false)
     var playerControlsLocked by mutableStateOf(false)

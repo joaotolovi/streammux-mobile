@@ -314,6 +314,8 @@ data class PlayerPlaybackSnapshot(
     val playbackSpeed: Float = 1f,
     val videoWidth: Int = 0,
     val videoHeight: Int = 0,
+    /** Whether the engine is downloading now; null when it does not say. */
+    val isFetching: Boolean? = null,
 )
 
 data class PlayerNowPlayingInfo(

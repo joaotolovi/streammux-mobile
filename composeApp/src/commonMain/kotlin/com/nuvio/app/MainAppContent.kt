@@ -562,6 +562,7 @@ internal fun MainAppContent(
     LaunchedEffect(appContentGeneration) {
         if (!ownsAppRuntime) return@LaunchedEffect
         NetworkStatusRepository.ensureStarted()
+        stream.streammux.app.SpeedTest.look()
         LibraryStatusAutomation.ensureStarted()
         EpisodeReleaseNotificationsRepository.refreshAsync()
         kotlinx.coroutines.delay(5_000)
@@ -693,6 +694,7 @@ internal fun MainAppContent(
                     AppVisibility.Foreground -> {
                         UsenetRepository.onAppForegrounded()
                         NetworkStatusRepository.requestForegroundRefresh()
+                        stream.streammux.app.SpeedTest.look()
                         DeviceSessionRegistration.registerIfAuthenticated()
                         MemberAccessRepository.refreshIfStale()
                         if (syncProfileId != null) {

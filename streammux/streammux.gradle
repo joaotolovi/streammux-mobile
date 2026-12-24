@@ -4,7 +4,8 @@
 //   -Pstreammux=true                                 iOS, built from Xcode as the App Store edition
 //   -PstreammuxApiUrl=…  -PstreammuxLinkUrl=…        another server (tests)
 
-def enabled = ext.streammux || project.findProperty("streammux") == "true"
+// Not findProperty: it would find the `streammux` that build.gradle.kts sets, never the one on the command line.
+def enabled = ext.streammux || providers.gradleProperty("streammux").orNull == "true"
 def option = { String name, String fallback -> enabled ? (project.findProperty(name) ?: fallback).toString() : "" }
 
 abstract class StreamMuxConfig extends DefaultTask {

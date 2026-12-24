@@ -94,6 +94,7 @@ import nuvio.composeapp.generated.resources.smx_tv_search
 import nuvio.composeapp.generated.resources.smx_tv_search_hint
 import nuvio.composeapp.generated.resources.smx_tv_title
 import org.jetbrains.compose.resources.stringResource
+import stream.streammux.app.SpeedTest
 
 private const val RETRIES = 3
 private const val CONTROLS_MS = 3_500L
@@ -174,6 +175,7 @@ private fun Picture(
             var moved = 0f
             detectVerticalDragGestures(onDragStart = { moved = 0f }, onDragEnd = { if (abs(moved) > 90.dp.toPx()) onZap(if (moved < 0) 1 else -1) }) { _, by -> moved += by }
         }) {
+        SpeedTest.Quiet()
         if (!down) key(channel.id, attempt) {
             PlatformPlayerSurface(
                 sourceUrl = link, streamType = "hls", modifier = Modifier.fillMaxSize(), playbackEngine = AndroidPlaybackEngine.ExoPlayer,

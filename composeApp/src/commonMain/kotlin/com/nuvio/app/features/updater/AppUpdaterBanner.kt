@@ -48,6 +48,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.ui.AppTheme
@@ -94,6 +96,7 @@ fun AppUpdaterHost(
     LaunchedEffect(controller) {
         controller.ensureAutoCheckStarted()
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { controller.onAppShown() }
     LaunchedEffect(state.update?.tag) {
         showReleaseNotes = false
     }
