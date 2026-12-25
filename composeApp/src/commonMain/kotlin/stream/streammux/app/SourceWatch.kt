@@ -61,6 +61,8 @@ internal class SourceWatch {
     private var last: Look? = null
     private var waitingSince = 0L
     private var jumpedAt = 0L
+    /** When the picture stood still, however briefly, without a jump to blame. */
+    private val stops = ArrayDeque<Long>()
 
     /** Film arrived per second, over the last seconds of loading; null while too few were seen. */
     var fill: Double? = null
@@ -68,6 +70,7 @@ internal class SourceWatch {
 
     fun forget() {
         looks.clear()
+        stops.clear()
         last = null
         waitingSince = 0L
         fill = null
@@ -102,7 +105,10 @@ internal class SourceWatch {
             val clock = now.atMs - first.atMs
             if (clock >= LEAST_MS) fill = ((now.positionMs + now.bufferedMs) - (first.positionMs + first.bufferedMs)).coerceAtLeast(0L) / clock.toDouble()
         }
+        if (now.waiting && waitingSince == 0L && now.atMs - jumpedAt >= SETTLE_MS) stops.addLast(now.atMs)
+        while (stops.isNotEmpty() && now.atMs - stops.first() > STOPS_WITHIN_MS) stops.removeFirst()
         waitingSince = if (!now.waiting) 0L else if (waitingSince == 0L) now.atMs else waitingSince
+        if (stops.size >= STOPS) return true
         val filling = fill ?: 0.0
         if (waitingSince != 0L) {
             // A jump, and the start of a link, wait for a new place of the file: that is no trouble yet.
@@ -134,6 +140,9 @@ internal class SourceWatch {
         /** Another source takes its time to open: asked for while this much is left. */
         const val AHEAD_MS = 40_000L
         const val STOPPED_MS = 4_000L
+        /** Short stops that keep coming back are trouble too. */
+        const val STOPS = 3
+        const val STOPS_WITHIN_MS = 120_000L
         const val SETTLE_MS = 20_000L
         const val AFTER_JUMP_MS = 15_000L
         const val TOO_LONG_MS = 25_000L

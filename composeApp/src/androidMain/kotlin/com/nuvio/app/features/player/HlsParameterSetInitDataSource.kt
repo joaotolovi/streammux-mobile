@@ -2,7 +2,6 @@ package com.nuvio.app.features.player
 
 import android.net.Uri
 import android.util.Log
-import android.util.LruCache
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
@@ -13,6 +12,7 @@ import androidx.media3.datasource.TransferListener
 import java.io.ByteArrayOutputStream
 import java.io.InterruptedIOException
 import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
@@ -48,7 +48,8 @@ internal class HlsParameterSetInitDataSource(
 
         val head = readHead(upstream)
         videoFileMimeType(head)?.let { mimeType ->
-            videoFiles.put(dataSpec.uri.toString(), mimeType)
+            if (videoFiles.size >= MAX_VIDEO_FILES) videoFiles.clear()
+            videoFiles[dataSpec.uri.toString()] = mimeType
             playlist = head
             followedByUpstream = true
             return length
@@ -119,11 +120,12 @@ internal class HlsParameterSetInitDataSource(
 
     companion object {
         /** Addresses named like a playlist that answered with a video file, and its type. */
-        val videoFiles = LruCache<String, String>(8)
+        val videoFiles = ConcurrentHashMap<String, String>()
 
         private const val CHECK_TIMEOUT_MS = 3_000L
         private const val SEGMENT_HEAD_STEP_BYTES = 4 * 1024
         private const val HEAD_BYTES = 512
+        private const val MAX_VIDEO_FILES = 64
 
         private fun isPlaylist(uri: Uri, headers: Map<String, List<String>>): Boolean {
             val path = uri.path.orEmpty().lowercase()

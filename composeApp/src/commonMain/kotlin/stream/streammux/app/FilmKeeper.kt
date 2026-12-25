@@ -149,6 +149,12 @@ internal class FilmKeeper(private val player: PlayerScreenRuntime) {
         if (!worried || at < quietUntil) return
         quietUntil = at + ASK_EVERY_MS
         val answer = post(PlayLinks.ping(link, session, Says.PLAYING) ?: return, emptyMap(), SHORT_MS)
+        if (answer.status == 404 || answer.status == 410) {
+            // An engine that waits for the film by itself does not say that its link is gone.
+            note("the link is no longer known")
+            recovery = scope.launch { recover(link, Retries.Step.Anew(0L)) { false } }
+            return
+        }
         val facts = Facts.of(answer.body) ?: return
         val need = watch.need(facts)
         note("holds ${held / 1000} s, fills at ${watch.fill}; source ${facts.mbps} Mbps, ${facts.aheadMs / 1000} s ahead, speed ${facts.speed}: ${need?.why ?: "wait"}")

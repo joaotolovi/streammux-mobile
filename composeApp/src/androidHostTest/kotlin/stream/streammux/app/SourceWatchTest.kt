@@ -72,6 +72,45 @@ class SourceWatchTest {
         assertEquals(16, jumped.worriesAfter(60))
     }
 
+    /** The picture stands still for two seconds, and what comes next is plenty. */
+    private fun Film.hiccup(): Boolean {
+        heldMs = 0.0
+        fill = 0.0
+        val worried = listOf(second(), second())
+        heldMs = 30_000.0
+        fill = 2.0
+        return worried.any { it }
+    }
+
+    @Test
+    fun `short stops that keep coming back are trouble`() {
+        val film = Film(fill = 2.0, heldMs = 30_000.0)
+        repeat(30) { assertFalse(film.second()) }
+        assertFalse(film.hiccup())
+        repeat(30) { assertFalse(film.second()) }
+        assertFalse(film.hiccup())
+        repeat(30) { assertFalse(film.second()) }
+        assertTrue(film.hiccup())
+        assertEquals(Why.SOURCE, film.watch.need(Facts(17.0, 0, .5, ""))!!.why)
+
+        val rare = Film(fill = 2.0, heldMs = 30_000.0)
+        repeat(6) {
+            repeat(70) { assertFalse(rare.second()) }
+            assertFalse(rare.hiccup())
+        }
+    }
+
+    @Test
+    fun `jumping around is not trouble`() {
+        val film = Film(fill = 2.0, heldMs = 30_000.0)
+        repeat(30) { film.second() }
+        repeat(5) {
+            film.position += 300_000.0
+            assertFalse(film.hiccup())
+            repeat(5) { assertFalse(film.second()) }
+        }
+    }
+
     @Test
     fun `nothing is wrong with a paused film or its last minutes`() {
         val paused = Film(fill = 0.0, heldMs = 500.0).apply { wanted = false }
