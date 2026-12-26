@@ -759,6 +759,7 @@ private val PlayerScreenRuntime.clearKeyHlsNeedsExoPlayer: Boolean
         (activeStreamType == "hls" || activeSourceUrl.substringBefore('?').endsWith(".m3u8", ignoreCase = true))
 
 internal fun PlayerScreenRuntime.switchPlaybackEngine() {
+    if (stream.streammux.app.StreamMuxConfig.ENABLED) return // libmpv does not ship in our app
     val target = playerController?.playbackEngine?.switchTarget ?: return
     if (target == AndroidPlaybackEngine.Libmpv && clearKeyHlsNeedsExoPlayer) return
     flushWatchProgress()
@@ -791,7 +792,7 @@ internal fun PlayerScreenRuntime.switchPlaybackEngine() {
 internal fun PlayerScreenRuntime.maybeFailoverPlaybackEngine(
     resolvedAutoEngine: AndroidPlaybackEngine?,
 ): Boolean {
-    if (!playerSettingsUiState.autoSwitchPlaybackEngineOnError) return false
+    if (stream.streammux.app.StreamMuxConfig.ENABLED || !playerSettingsUiState.autoSwitchPlaybackEngineOnError) return false
     if (engineFailoverDisarmed) return false
     val sourceIdentity = activePlaybackIdentity
     if (engineFailoverSourceIdentity == sourceIdentity) return false

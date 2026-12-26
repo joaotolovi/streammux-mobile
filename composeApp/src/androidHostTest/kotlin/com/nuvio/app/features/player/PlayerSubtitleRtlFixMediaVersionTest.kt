@@ -11,7 +11,9 @@ class PlayerSubtitleRtlFixMediaVersionTest {
     fun media3VersionIsReviewedForBidiBehaviour() {
         assertEquals(
             "Media3 version changed: re-verify SubtitlePainter / BidiUtils.wrapText interaction with PlayerSubtitleRtlFix.",
-            "1.8.0",
+            // 1.11.2, ours: the painter puts an LRM on each side of the line that RLE...PDF already holds, so
+            // its words keep their order and only the line itself starts from the left, centred as before.
+            if (stream.streammux.app.StreamMuxConfig.ENABLED) "1.11.2" else "1.8.0",
             MediaLibraryInfo.VERSION
         )
     }

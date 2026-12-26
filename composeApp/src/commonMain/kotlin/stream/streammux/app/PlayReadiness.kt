@@ -4,7 +4,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -18,6 +22,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.smx_play_waiting
 import org.jetbrains.compose.resources.stringResource
+import stream.streammux.app.title.BehindChoice
+import stream.streammux.app.title.OpenTitle
 
 /** Play never stays locked: past this, a press opens the search's own screen. */
 private const val LONGEST_WAIT_MS = 45_000L
@@ -33,18 +39,27 @@ internal object PlayReadiness {
     /** The search the page on screen waits for. */
     private val searching = MutableStateFlow<String?>(null)
 
+    /** The search whose answer the page on screen has. */
+    var prepared by mutableStateOf<String?>(null)
+        private set
+
     /**
      * Searches exactly as the press on Play would, so that press finds this answer.
      * [videoId] is null while the page does not yet know what Play opens.
      */
     @Composable
-    fun Prepare(type: String, videoId: String?, parentMetaId: String, season: Int?, episode: Int?) {
+    fun Prepare(type: String, videoId: String?, parentMetaId: String, season: Int?, episode: Int?, stoppedAtMs: Long) {
         if (!StreamMuxConfig.ENABLED) return
         val active = LocalScreenActive.current
+        DisposableEffect(active, videoId, BehindChoice.chosen) {
+            if (active && videoId != null) OpenTitle.enter(parentMetaId, videoId, stoppedAtMs)
+            onDispose { OpenTitle.leave() }
+        }
         LaunchedEffect(active, type, videoId, season, episode) {
             if (!active || videoId == null) return@LaunchedEffect
             val token = StreamsRepository.requestToken(type, videoId, season, episode)
             searching.value = token
+            prepared = null
             try {
                 withTimeoutOrNull(LONGEST_WAIT_MS) {
                     delay(SETTLE_MS)
@@ -54,6 +69,10 @@ internal object PlayReadiness {
                     val found = StreamsRepository.uiState.first { it.requestToken != token || !it.isAnyLoading }
                     // Nothing found yet: forget it, so that Play asks again instead of repeating the answer.
                     if (found.requestToken == token && !found.hasAnyStreams) StreamsRepository.clear()
+                    else if (found.requestToken == token) {
+                        prepared = token
+                        OpenTitle.again(videoId)
+                    }
                 }
             } finally {
                 searching.compareAndSet(token, null)

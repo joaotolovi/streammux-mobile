@@ -31,6 +31,12 @@ internal object StreamMux {
     /** How the app and its player introduce themselves; null in upstream's editions. */
     val appAgent: String? = "StreamMuxMobile/${AppVersionConfig.VERSION_NAME} ($system)".takeIf { StreamMuxConfig.ENABLED }
 
+    /** Whether this system's player shows a piece of the film behind its page. */
+    val showsPreview = !isIos
+
+    /** A trailer with more lines is lost on this screen, and heavy. */
+    const val TRAILER_LINES = 1080
+
     /** Where new versions are announced, in GitHub's format and in the phone's language; null in upstream's editions. */
     val updates: String? get() = if (!StreamMuxConfig.ENABLED) null else
         StreamMuxConfig.LINK_URL.substringBeforeLast('/') + "/updates/${Locale.current.language.ifBlank { "en" }}/repos/streammux/phone/"

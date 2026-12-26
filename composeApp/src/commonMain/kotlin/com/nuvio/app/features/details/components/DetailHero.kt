@@ -60,6 +60,11 @@ import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.verticalBarWidth
+import stream.streammux.app.StreamMuxConfig
+import stream.streammux.app.title.FootBlurs
+import stream.streammux.app.title.TitleName
+import stream.streammux.app.title.footBlur
+import stream.streammux.app.title.sharpest
 
 @Composable
 fun DetailHero(
@@ -127,7 +132,7 @@ fun DetailHero(
                     if (imageUrl != null) {
                         val backdropFocus = rememberBackdropFocusState(imageUrl)
                         AsyncImage(
-                            model = imageUrl,
+                            model = sharpest(imageUrl),
                             contentDescription = meta.name,
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
@@ -153,6 +158,28 @@ fun DetailHero(
                             },
                             onError = { backdropFocus.onImageFailed() },
                         )
+                        if (!cinematicBackground) FootBlurs.forEach { (most, top) ->
+                            AsyncImage(
+                                model = sharpest(imageUrl),
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .fillMaxWidth()
+                                    .height(heroHeight)
+                                    .heroStretchZoom(stretchPx)
+                                    .graphicsLayer {
+                                        alpha = backdropFocus.revealAlpha * (1f - trailerAlpha)
+                                        translationY = scrollOffset() * 0.5f
+                                        scaleX = 1.08f
+                                        scaleY = 1.08f
+                                    }
+                                    .footBlur(most, top),
+                                alignment = backdropFocus.focusedAlignment(
+                                    if (isTablet) Alignment.TopCenter else Alignment.Center,
+                                ),
+                                contentScale = ContentScale.Crop,
+                            )
+                        }
                     } else {
                         Box(
                             modifier = Modifier
@@ -266,6 +293,16 @@ fun DetailHero(
                             alignment = Alignment.Center,
                             contentScale = ContentScale.Fit,
                             onError = { logoLoadError = true },
+                        )
+                    } else if (StreamMuxConfig.ENABLED) {
+                        val type = MaterialTheme.typography
+                        TitleName(
+                            title = meta.name,
+                            styles = if (isTablet) listOf(type.displaySmall, type.headlineLarge, type.headlineMedium) else listOf(type.displayLarge, type.displaySmall, type.headlineMedium),
+                            small = type.titleMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            restColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            align = TextAlign.Center,
                         )
                     } else {
                         Text(

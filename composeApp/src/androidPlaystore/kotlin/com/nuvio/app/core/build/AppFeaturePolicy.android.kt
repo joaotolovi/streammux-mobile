@@ -12,7 +12,7 @@ actual object AppFeaturePolicy {
     actual val p2pEnabled: Boolean = !StreamMuxConfig.ENABLED
     actual val usenetEnabled: Boolean = !StreamMuxConfig.ENABLED
     actual val trailerPlaybackMode: TrailerPlaybackMode = TrailerPlaybackMode.IN_APP
-    actual val youTubeTrailerPlaybackEnabled: Boolean = false
+    actual val youTubeTrailerPlaybackEnabled: Boolean = StreamMuxConfig.ENABLED
     actual val heroTrailerPlaybackSupported: Boolean = true
     actual val inAppUpdaterEnabled: Boolean = StreamMuxConfig.ENABLED
     actual val imdbRatingLogoEnabled: Boolean = false

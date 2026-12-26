@@ -302,11 +302,12 @@ val androidDistributionSourceDir = if (androidDistribution == "full") {
 } else {
     "src/androidPlaystore/kotlin"
 }
-// The store edition with the updater of the full one.
+// The store edition with the updater and the trailers of the full one.
 val streammuxAndroidSources = tasks.register<Sync>("streammuxAndroidSources") {
-    val updater = "com/nuvio/app/features/updater/**"
-    from("src/androidPlaystore/kotlin") { exclude(updater) }
-    from("src/androidFull/kotlin") { include(updater) }
+    val ofFull = listOf("com/nuvio/app/features/updater/**", "com/nuvio/app/features/trailer/**", "**/PlatformPlaybackDataSourceFactory.android.kt")
+    from("src/androidPlaystore/kotlin") { exclude(ofFull) }
+    from("src/androidFull/kotlin") { include(ofFull) }
+    from("src/fullCommonMain/kotlin") { include("com/nuvio/app/features/trailer/**") }
     into(layout.buildDirectory.dir("generated/streammux/androidKotlin"))
 }
 val runtimeLocalProperties = Properties().apply {
@@ -502,6 +503,7 @@ kotlin {
             kotlin.srcDir(generatedRuntimeConfigDir)
         }
         androidMain {
+            kotlin.srcDir("src/streammuxJvm/kotlin")
             kotlin.srcDir(if (androidDistribution == "streammux") streammuxAndroidSources else project.file(androidDistributionSourceDir))
             if (androidDistribution == "full") {
                 kotlin.srcDir(fullCommonSourceDir)
@@ -536,8 +538,10 @@ kotlin {
                 implementation(libs.androidx.media3.container)
                 implementation(libs.androidx.media3.extractor)
                 implementation("com.google.guava:guava:33.3.1-android")
-                implementation("androidx.media3:media3-database:1.8.0")
-                implementation("androidx.media3:media3-effect:1.8.0")
+                implementation("androidx.media3:media3-database:1.11.2")
+                implementation("androidx.media3:media3-effect:1.11.2")
+                implementation("androidx.media3:media3-inspector:1.11.2")
+                implementation(libs.androidx.media3.ui)
                 implementation("androidx.annotation:annotation-experimental:1.3.1")
                 implementation(libs.mpv.android.lib)
                 implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("lib-*.aar"))))
@@ -627,7 +631,6 @@ configurations.matching { it.name == "iosMainImplementation" }.configureEach {
 configurations.all {
     exclude(group = "androidx.media3", module = "media3-exoplayer")
     exclude(group = "androidx.media3", module = "media3-exoplayer-hls")
-    exclude(group = "androidx.media3", module = "media3-ui")
     exclude(group = "androidx.media3", module = "media3-common")
     exclude(group = "androidx.media3", module = "media3-datasource")
     exclude(group = "androidx.media3", module = "media3-datasource-okhttp")

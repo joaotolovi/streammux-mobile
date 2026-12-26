@@ -162,7 +162,7 @@ actual fun PlatformPlayerSurface(
         playbackMediaItemFromUrl(sourceUrl, sanitizePlaybackResponseHeaders(sourceResponseHeaders), normalizeStreamType(streamType))
             .localConfiguration?.mimeType == MimeTypes.APPLICATION_M3U8
     }
-    val requestedEngine = if (clearKeysNeedExoPlayer) {
+    val requestedEngine = if (clearKeysNeedExoPlayer || stream.streammux.app.StreamMuxConfig.ENABLED) {
         AndroidPlaybackEngine.ExoPlayer
     } else {
         playbackEngine ?: playerSettings.androidPlaybackEngine
@@ -1028,12 +1028,18 @@ private fun ExoPlayerSurface(
         exoPlayer.addAnalyticsListener(usenetStartupListener)
         val filmLoads = stream.streammux.app.filmLoads(sourceUrl)
         exoPlayer.addAnalyticsListener(filmLoads)
+        val afterSkip = stream.streammux.app.AfterSkip(exoPlayer, coroutineScope) {
+            lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        }
+        exoPlayer.addListener(afterSkip)
         onDispose {
             PlayerPictureInPictureManager.registerPausePlaybackCallback(null)
             PlayerPictureInPictureManager.registerTogglePlaybackCallback(null)
             exoPlayer.removeListener(listener)
             exoPlayer.removeAnalyticsListener(usenetStartupListener)
             exoPlayer.removeAnalyticsListener(filmLoads)
+            exoPlayer.removeListener(afterSkip)
+            afterSkip.leave()
             playerViewRef?.keepScreenOn = false
             subtitleSelectionJob?.cancel()
             sidecarController.stopSidecarAddonSubtitle(clearView = true)

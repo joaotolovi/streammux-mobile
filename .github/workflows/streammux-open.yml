@@ -1,0 +1,52 @@
+name: StreamMux opens on Android
+# Installs each APK of a release of this repository on an emulator, opens it, and keeps what is on screen.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release that holds the APKs
+        required: true
+permissions:
+  contents: read
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.apk' -D apks && ls -l apks
+      - name: Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          T=$ANDROID_HOME/cmdline-tools/latest/bin
+          (yes || true) | $T/sdkmanager --install emulator platform-tools "system-images;android-34;google_apis;x86_64" > /dev/null
+          echo no | $T/avdmanager create avd -n phone -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+          mkdir -p out
+          nohup $ANDROID_HOME/emulator/emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > out/emulator.log 2>&1 &
+          $ANDROID_HOME/platform-tools/adb wait-for-device
+          for i in $(seq 90); do [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done
+          $ANDROID_HOME/platform-tools/adb shell settings put system screen_off_timeout 1800000
+          sleep 15
+      - name: Open each one
+        run: |
+          adb=$ANDROID_HOME/platform-tools/adb; aapt=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt2; bad=0
+          for apk in apks/*.apk; do
+            n=$(basename "$apk" .apk); id=$($aapt dump packagename "$apk")
+            $adb uninstall "$id" > /dev/null 2>&1 || true
+            $adb install -g "$apk"; $adb logcat -c
+            $adb shell monkey -p "$id" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+            for s in 1 2 3; do sleep 12; $adb exec-out screencap -p > "out/$n-$s.png"; done
+            $adb logcat -d > "out/$n.log"
+            if $adb shell pidof "$id" > /dev/null && ! grep -q "FATAL EXCEPTION\|Fatal signal" "out/$n.log"; then echo "$n: open"; else echo "$n: CLOSED"; grep -A25 "FATAL EXCEPTION\|Fatal signal" "out/$n.log" | head -60; bad=1; fi
+            $adb shell am force-stop "$id"
+          done
+          exit $bad
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: out

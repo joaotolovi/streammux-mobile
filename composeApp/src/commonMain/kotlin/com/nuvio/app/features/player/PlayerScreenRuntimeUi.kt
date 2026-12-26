@@ -518,7 +518,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
             } else {
                 null
             },
-            onSwitchEngineClick = if (playerController?.playbackEngine != null) {
+            onSwitchEngineClick = if (playerController?.playbackEngine != null && !stream.streammux.app.StreamMuxConfig.ENABLED) {
                 { showSwitchEngineConfirm = true }
             } else {
                 null

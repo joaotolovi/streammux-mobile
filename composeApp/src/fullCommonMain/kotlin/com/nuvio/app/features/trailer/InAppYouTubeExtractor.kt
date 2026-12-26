@@ -9,12 +9,17 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Duration.Companion.minutes
+import stream.streammux.app.StreamMux
+import stream.streammux.app.StreamMuxConfig
+import stream.streammux.app.title.TrailerVoice
 
 internal const val TRAILER_EXTRACTOR_TAG = "InAppYouTubeExtractor"
 internal const val TRAILER_REQUEST_TIMEOUT_MS = 20_000L
 
 private const val EXTRACTOR_TIMEOUT_MS = 30_000L
 private const val PREFERRED_SEPARATE_CLIENT = "visionos"
+private val CONFIG_TTL = 60.minutes
 
 private val VIDEO_ID_REGEX = Regex("^[a-zA-Z0-9_-]{11}$")
 private val API_KEY_REGEX = Regex("\"INNERTUBE_API_KEY\":\"([^\"]+)\"")
@@ -48,6 +53,9 @@ internal data class StreamCandidate(
     // alternate-language dub track, not the video's original/default audio.
     // Always true for video/progressive candidates, so it never affects them.
     val isDefaultAudioTrack: Boolean = true,
+    val width: Int = 0,
+    // Audio of a video with several: its language, null for one a machine speaks.
+    val audioLanguage: String? = null,
 )
 
 private data class ManifestBestVariant(
@@ -134,6 +142,9 @@ private val CLIENTS = listOf(
 class InAppYouTubeExtractor {
     private val log = Logger.withTag(TRAILER_EXTRACTOR_TAG)
 
+    /** The page every video is asked from says the same for all of them. */
+    private var knownConfig: Pair<WatchConfig, kotlin.time.TimeMark>? = null
+
     suspend fun extractPlaybackSource(youtubeUrl: String): TrailerPlaybackSource? =
         extract(youtubeUrl, singleUrl = false)
 
@@ -166,6 +177,11 @@ class InAppYouTubeExtractor {
         singleUrl: Boolean,
     ): TrailerPlaybackSource? {
         val videoId = extractVideoId(youtubeUrl) ?: return null
+        val known = knownConfig?.takeIf { StreamMuxConfig.ENABLED && it.second.elapsedNow() < CONFIG_TTL }?.first
+        if (known != null) {
+            sourceFrom(videoId, known, singleUrl)?.let { return it }
+            knownConfig = null
+        }
 
         val watchUrl = "https://www.youtube.com/watch?v=$videoId&hl=en"
         val watchResponse = TrailerExtractionPlatform.performRequest(
@@ -180,9 +196,14 @@ class InAppYouTubeExtractor {
         }
 
         val watchConfig = getWatchConfig(watchResponse.body)
+        return sourceFrom(videoId, watchConfig, singleUrl)?.also { knownConfig = watchConfig to kotlin.time.TimeSource.Monotonic.markNow() }
+    }
+
+    private suspend fun sourceFrom(videoId: String, watchConfig: WatchConfig, singleUrl: Boolean): TrailerPlaybackSource? {
         val apiKey = watchConfig.apiKey
             ?: throw IllegalStateException("Unable to extract INNERTUBE_API_KEY")
 
+        val heard = mutableSetOf<String>()
         val progressive = mutableListOf<StreamCandidate>()
         val adaptiveVideo = mutableListOf<StreamCandidate>()
         val adaptiveAudio = mutableListOf<StreamCandidate>()
@@ -196,6 +217,9 @@ class InAppYouTubeExtractor {
                     client = client,
                     visitorData = watchConfig.visitorData,
                 )
+
+                playerResponse.objectValue("captions")?.objectValue("playerCaptionsTracklistRenderer")?.listObjectValue("captionTracks").orEmpty()
+                    .filter { it.stringValue("kind") == "asr" }.mapNotNullTo(heard) { it.stringValue("languageCode") }
 
                 val streamingData = playerResponse.objectValue("streamingData") ?: return@runCatching
                 val hlsManifestUrl = streamingData.stringValue("hlsManifestUrl")
@@ -256,6 +280,7 @@ class InAppYouTubeExtractor {
                             height = height,
                             fps = fps,
                             ext = if (mimeType.contains("webm")) "webm" else "mp4",
+                            width = (format.numberValue("width") ?: 0.0).toInt(),
                         )
                     } else if (hasAudio) {
                         val bitrate = format.numberValue("bitrate")
@@ -279,6 +304,9 @@ class InAppYouTubeExtractor {
                             fps = 0,
                             ext = if (mimeType.contains("webm")) "webm" else "m4a",
                             isDefaultAudioTrack = isDefaultAudioTrack,
+                            // `pt-BR.3` is a dub in pt-BR; one that YouTube's own machine speaks is marked in the address.
+                            audioLanguage = format.objectValue("audioTrack")?.stringValue("id")?.substringBefore('.')
+                                ?.takeIf { it.isNotBlank() && "dubbed-auto" !in url },
                         )
                     }
                 }
@@ -315,15 +343,15 @@ class InAppYouTubeExtractor {
         if (singleUrl) {
             return singleUrlSource(bestManifest, bestProgressive)
         }
-        val bestVideo = pickBestForClient(adaptiveVideo, PREFERRED_SEPARATE_CLIENT)
-        val bestAudio = pickBestForClient(adaptiveAudio, PREFERRED_SEPARATE_CLIENT)
+        val bestVideo = pickBestForClient(fittingVideo(adaptiveVideo), PREFERRED_SEPARATE_CLIENT)
+        val bestAudio = pickBestForClient(audioInUserLanguage(adaptiveAudio), PREFERRED_SEPARATE_CLIENT)
 
         return TrailerExtractionPlatform.buildPlaybackSource(
             bestManifest = bestManifest,
             bestProgressive = bestProgressive,
             bestVideo = bestVideo,
             bestAudio = bestAudio,
-        )
+        )?.withFacts(bestVideo, bestAudio, bestManifest, bestProgressive, heard)
     }
 
     private suspend fun singleUrlSource(
@@ -445,6 +473,23 @@ class InAppYouTubeExtractor {
         }
 
         return bestVariant
+    }
+
+    /** More than Full HD is lost on this screen, and heavy. */
+    private fun fittingVideo(items: List<StreamCandidate>): List<StreamCandidate> =
+        if (!StreamMuxConfig.ENABLED) items else items.filter { it.height <= StreamMux.TRAILER_LINES }.ifEmpty { items }
+
+    /** The tracks in the user's language where the video has them, or all of them. */
+    private fun audioInUserLanguage(items: List<StreamCandidate>): List<StreamCandidate> =
+        if (!StreamMuxConfig.ENABLED) items
+        else TrailerVoice.pick(items) { it.audioLanguage }.map { it.copy(isDefaultAudioTrack = true) }.ifEmpty { items }
+
+    private fun TrailerPlaybackSource.withFacts(
+        video: StreamCandidate?, audio: StreamCandidate?, manifest: ManifestCandidate?, progressive: StreamCandidate?, heard: Set<String>,
+    ): TrailerPlaybackSource {
+        val apart = audioUrl != null && video != null
+        val lines = if (apart) maxOf(video.height, video.width * 9 / 16) else maxOf(manifest?.height ?: 0, progressive?.height ?: 0)
+        return copy(audioLanguage = audio?.audioLanguage?.takeIf { apart }, lines = lines.takeIf { it > 0 }, heard = heard.toList())
     }
 
     private fun extractVideoId(input: String): String? {

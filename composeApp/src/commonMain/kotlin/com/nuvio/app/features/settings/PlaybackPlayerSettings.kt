@@ -89,7 +89,7 @@ internal fun PlaybackPlayerSettings(
         }
 
         if (!isIos) {
-            SettingsSection(
+            if (!stream.streammux.app.StreamMuxConfig.ENABLED) SettingsSection(
                 title = stringResource(Res.string.settings_playback_section_decoder),
                 isTablet = isTablet,
             ) {

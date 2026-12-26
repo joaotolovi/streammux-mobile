@@ -122,6 +122,8 @@ import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import stream.streammux.app.StreamMuxConfig
+import stream.streammux.app.title.BehindSetting
 
 internal fun LazyListScope.metaScreenSettingsContent(
     isTablet: Boolean,
@@ -159,7 +161,10 @@ internal fun LazyListScope.metaScreenSettingsContent(
                         onCheckedChange = MetaScreenSettingsRepository::setPosterTransitionEnabled,
                     )
                 }
-                if (showHeroTrailerPlaybackSetting) {
+                if (showHeroTrailerPlaybackSetting && StreamMuxConfig.ENABLED) {
+                    SettingsGroupDivider(isTablet = isTablet)
+                    BehindSetting(isTablet)
+                } else if (showHeroTrailerPlaybackSetting) {
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_meta_hero_trailer_playback),

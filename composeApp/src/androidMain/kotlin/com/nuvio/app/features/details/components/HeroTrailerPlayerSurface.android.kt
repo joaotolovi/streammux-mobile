@@ -31,7 +31,11 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.common.C
+import androidx.media3.exoplayer.source.FilteringMediaSource
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
+import stream.streammux.app.title.splitAhead
 import com.nuvio.app.features.player.PlatformPlaybackDataSourceFactory
 import com.nuvio.app.features.trailer.LetterboxDetector
 import com.nuvio.app.features.trailer.LetterboxSampler
@@ -73,12 +77,7 @@ actual fun HeroTrailerPlayerSurface(
             .build()
             .apply {
                 if (!sourceAudioUrl.isNullOrBlank()) {
-                    setMediaSource(
-                        MergingMediaSource(
-                            mediaSourceFactory.createMediaSource(MediaItem.fromUri(sourceUrl)),
-                            mediaSourceFactory.createMediaSource(MediaItem.fromUri(sourceAudioUrl)),
-                        ),
-                    )
+                    setMediaSource(together(mediaSourceFactory, sourceUrl, sourceAudioUrl))
                 } else {
                     setMediaItem(MediaItem.fromUri(sourceUrl))
                 }
@@ -223,6 +222,21 @@ actual fun HeroTrailerPlayerSurface(
             }
         },
     )
+}
+
+/** Picture and sound from their two addresses. Those of two copies of a trailer start together once the longer beginning is cut. */
+@androidx.annotation.OptIn(UnstableApi::class)
+private fun together(factory: DefaultMediaSourceFactory, videoUrl: String, audioUrl: String): MediaSource {
+    val (sound, ahead) = splitAhead(audioUrl)
+    fun from(url: String, startMs: Long) = factory.createMediaSource(
+        MediaItem.Builder().setUri(url).apply {
+            if (startMs > 0L) setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionMs(startMs).build())
+        }.build(),
+    )
+    val video = from(videoUrl, ahead)
+    val audio = from(sound, -ahead)
+    if (sound == audioUrl) return MergingMediaSource(video, audio)
+    return MergingMediaSource(true, true, FilteringMediaSource(video, C.TRACK_TYPE_VIDEO), FilteringMediaSource(audio, C.TRACK_TYPE_AUDIO))
 }
 
 private class HeroTrailerTextureContainer(

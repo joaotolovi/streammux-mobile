@@ -250,7 +250,8 @@ private fun CoroutineScope.launchStreamSearchTasks(
                 suspend fun ask(refresh: Boolean): List<StreamItem> = stream.streammux.app.PlanState.hear(
                     request = url,
                     answer = StreamParser.parse(
-                        payload = fetchAddonResponseText(url = stream.streammux.app.SpeedTest.before(url), forceRefresh = refresh),
+                        payload = stream.streammux.app.title.OpenTitle.streams(stream.streammux.app.SpeedTest.before(url), targets.videoId).takeIf { !refresh }
+                            ?: fetchAddonResponseText(url = url, forceRefresh = refresh),
                         addonName = addon.addonName,
                         addonId = addon.addonId,
                         addonLogo = addon.manifest.logoUrl,

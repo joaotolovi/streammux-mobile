@@ -179,6 +179,16 @@ androidComponents {
         if (variant.flavorName == "streammux") return@onVariants
         variant.applicationId.set("com.nuviodebug.com")
     }
+    onVariants(selector().withFlavor("distribution" to "streammux")) { variant ->
+        // Our server opens torrents and Usenet itself, and ExoPlayer plays everything it sends. The code of the
+        // other engines and of the speech recogniser stays, so that upstream merges cleanly; their native parts go.
+        val unused = listOf("libnuvio_engine", "libnuvio_usenet", "libmpv", "libplayer", "libavcodec", "libavdevice", "libavfilter",
+            "libavformat", "libavutil", "libswscale", "libswresample", "libonnxruntime", "libsherpa-onnx-jni")
+        // "pickFirsts" wins over "excludes".
+        variant.packaging.jniLibs.pickFirsts.set(setOf("lib/*/libc++_shared.so"))
+        variant.packaging.jniLibs.excludes.addAll(unused.map { "**/$it.so" })
+        variant.androidResources.ignoreAssetsPatterns.addAll("!subfont.ttf", "!cacert.pem")
+    }
     onVariants(selector().withBuildType("benchmark")) { variant ->
         variant.applicationId.set("com.nuviodebug.com")
     }

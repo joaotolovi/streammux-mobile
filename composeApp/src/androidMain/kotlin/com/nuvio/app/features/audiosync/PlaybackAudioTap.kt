@@ -35,15 +35,15 @@ internal class PlaybackAudioTap(
     private val pcmClock = PcmTimestampTracker()
     private var mono = FloatArray(0)
 
-    override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
-        pcmFormat = inputFormat.takeIf {
+    override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
+        pcmFormat = audioSinkConfig.format.takeIf {
             it.sampleMimeType == MimeTypes.AUDIO_RAW &&
                 (it.pcmEncoding == C.ENCODING_PCM_16BIT || it.pcmEncoding == C.ENCODING_PCM_FLOAT) &&
                 it.channelCount > 0 && it.sampleRate > 0
         }
         pendingBuffer = null
         pcmClock.reset()
-        super.configure(inputFormat, specifiedBufferSize, outputChannels)
+        super.configure(audioSinkConfig)
     }
 
     override fun setOutputStreamOffsetUs(outputStreamOffsetUs: Long) {

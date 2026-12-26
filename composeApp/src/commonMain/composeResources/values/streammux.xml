@@ -34,4 +34,11 @@
     <string name="smx_tv_favorite">Favorite</string>
     <string name="smx_tv_fullscreen">Full screen</string>
     <string name="smx_tv_close">Close</string>
+    <string name="smx_dubbed">Dubbed</string>
+    <string name="smx_original_audio">Original audio</string>
+    <string name="smx_behind">When a title opens</string>
+    <string name="smx_behind_sub">Plays by itself behind the page, without sound. Never on mobile data.</string>
+    <string name="smx_behind_trailer">Trailer</string>
+    <string name="smx_behind_film">Preview of the film</string>
+    <string name="smx_behind_nothing">Nothing</string>
 </resources>

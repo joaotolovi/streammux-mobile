@@ -70,6 +70,9 @@ import nuvio.composeapp.generated.resources.details_writer
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
+import stream.streammux.app.StreamMuxConfig
+import stream.streammux.app.title.TitleName
+import stream.streammux.app.title.sharpest
 
 @Composable
 fun TabletDetailBackdrop(
@@ -174,7 +177,7 @@ private fun BackdropArtwork(
                 },
             ),
     ) {
-        val imageUrl = meta.background ?: meta.poster
+        val imageUrl = (meta.background ?: meta.poster)?.let(::sharpest)
         if (imageUrl != null) {
             AsyncImage(
                 model = imageUrl,
@@ -321,6 +324,18 @@ fun TabletDetailHero(
                     alignment = Alignment.CenterStart,
                     contentScale = ContentScale.Fit,
                     onError = { logoLoadError = true },
+                )
+            } else if (StreamMuxConfig.ENABLED) {
+                val large = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = NuvioTokens.Type.displayMd, lineHeight = NuvioTokens.LineHeight.displayMd,
+                    fontWeight = FontWeight.ExtraBold, letterSpacing = NuvioTokens.LetterSpacing.none,
+                )
+                TitleName(
+                    title = meta.name,
+                    styles = listOf(1f, .82f, .68f).map { large.copy(fontSize = large.fontSize * it, lineHeight = large.lineHeight * it) },
+                    small = MaterialTheme.typography.titleLarge,
+                    color = colorScheme.onBackground,
+                    restColor = colorScheme.onSurfaceVariant,
                 )
             } else {
                 Text(

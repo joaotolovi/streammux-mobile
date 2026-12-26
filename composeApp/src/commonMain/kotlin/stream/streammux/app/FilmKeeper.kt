@@ -7,10 +7,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import co.touchlab.kermit.Logger
+import com.nuvio.app.features.player.AndroidPlaybackEngine
 import com.nuvio.app.features.player.PlayerScreenRuntime
 import com.nuvio.app.features.player.PlayerStreamsRepository
 import com.nuvio.app.features.player.isNetworkOffline
+import com.nuvio.app.features.player.activePlaybackIdentity
 import com.nuvio.app.features.player.playReplacementSource
+import com.nuvio.app.features.player.rememberCurrentTrackPreferenceForEngineSwitch
 import com.nuvio.app.features.player.switchToEpisodeStream
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.StreamsUiState
@@ -352,10 +355,13 @@ internal object FilmLoads {
 
 /** Goes on in [next], another link of the same film, at the same second. */
 private fun PlayerScreenRuntime.passTo(next: String) {
+    // The sound and the subtitles that were chosen go along.
+    if (initialLoadCompleted) rememberCurrentTrackPreferenceForEngineSwitch(playerController?.playbackEngine ?: AndroidPlaybackEngine.ExoPlayer)
     if (initialLoadCompleted) {
         activeInitialPositionMs = playbackSnapshot.positionMs.coerceAtLeast(0L)
         activeInitialProgressFraction = null
     }
     activeStream = activeStream?.copy(url = next)
     activeSourceUrl = next
+    pendingEngineSwitchTrackPreference = pendingEngineSwitchTrackPreference?.copy(sourceIdentity = activePlaybackIdentity)
 }

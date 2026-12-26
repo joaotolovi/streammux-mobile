@@ -193,6 +193,10 @@ import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import stream.streammux.app.PlayReadiness
+import stream.streammux.app.StreamMuxConfig
+import stream.streammux.app.title.BehindChoice
+import stream.streammux.app.title.playsBehind
+import stream.streammux.app.title.videosBehind
 
 private val watchedMarkerDiagnosticLog = Logger.withTag("WatchedMarkerDiag")
 
@@ -765,7 +769,7 @@ fun MetaDetailsScreen(
                 }
                 val heroTrailerPlaybackEnabled = AppFeaturePolicy.heroTrailerPlaybackSupported &&
                     inAppTrailerPlaybackEnabled &&
-                    metaScreenSettingsUiState.heroTrailerPlayback
+                    (if (StreamMuxConfig.ENABLED) playsBehind else metaScreenSettingsUiState.heroTrailerPlayback)
                 var heroTrailerPlaybackSource by remember(meta.id, heroTrailerCandidate?.id) { mutableStateOf<TrailerPlaybackSource?>(null) }
                 var heroTrailerReady by remember(meta.id, heroTrailerCandidate?.id) { mutableStateOf(false) }
                 var heroTrailerFinished by remember(meta.id, heroTrailerCandidate?.id) { mutableStateOf(false) }
@@ -775,10 +779,24 @@ fun MetaDetailsScreen(
                     heroTrailerCandidate?.id,
                     heroTrailerCandidate?.key,
                     deferredMetaWorkAllowed,
+                    BehindChoice.chosen,
                 ) {
                     heroTrailerPlaybackSource = null
                     heroTrailerReady = false
                     heroTrailerFinished = false
+                    if (StreamMuxConfig.ENABLED && deferredMetaWorkAllowed && heroTrailerPlaybackEnabled) {
+                        videosBehind(meta) {
+                            heroTrailerCandidate?.let { listed ->
+                                listed.url?.let { TrailerPlaybackSource(videoUrl = it) }
+                                    ?: runCatching { TrailerPlaybackResolver.resolveFromYouTubeUrl(listed.youtubePlaybackUrl()) }.getOrNull()
+                            }
+                        }.collect { next ->
+                            heroTrailerReady = false
+                            heroTrailerFinished = false
+                            heroTrailerPlaybackSource = next
+                        }
+                        return@LaunchedEffect
+                    }
                     if (!deferredMetaWorkAllowed || !heroTrailerPlaybackEnabled || heroTrailerCandidate == null) {
                         return@LaunchedEffect
                     }
@@ -844,6 +862,7 @@ fun MetaDetailsScreen(
                     parentMetaId = meta.id,
                     season = seriesAction?.seasonNumber,
                     episode = seriesAction?.episodeNumber,
+                    stoppedAtMs = (if (meta.type == "series" || hasEpisodes) seriesAction?.resumePositionMs else movieProgress?.lastPositionMs) ?: 0L,
                 )
                 val isPrimaryPlayEnabled = shufflePoolEmpty || playbackAvailability.canPlay(
                     type = meta.type,
@@ -1291,6 +1310,8 @@ fun MetaDetailsScreen(
                                                 actions = if (isSectionEnabled(MetaScreenSectionKey.ACTIONS)) {
                                                     {
                                                         DetailActions(
+                                                            language = meta.language,
+                                                            country = meta.country,
                                                             playLabel = playButtonLabel,
                                                             playEnabled = isPrimaryPlayEnabled,
                                                             isSaved = isSaved,
@@ -2483,6 +2504,8 @@ private fun ConfiguredMetaSections(
         when (key) {
             MetaScreenSectionKey.ACTIONS -> {
                 DetailActions(
+                    language = meta.language,
+                    country = meta.country,
                     playLabel = playButtonLabel,
                     playEnabled = isPrimaryPlayEnabled,
                     isSaved = isSaved,

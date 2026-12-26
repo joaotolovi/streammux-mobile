@@ -63,6 +63,7 @@ import nuvio.composeapp.generated.resources.smx_plan_missing
 import org.jetbrains.compose.resources.stringResource
 import stream.streammux.app.PlanState
 import stream.streammux.app.PlayReadiness
+import stream.streammux.app.title.PicturePromised
 
 data class DetailSecondaryAction(
     val label: String,
@@ -266,6 +267,8 @@ fun DetailActions(
     onWatchedClick: () -> Unit,
     onSaveClick: () -> Unit,
     onSaveLongClick: (() -> Unit)?,
+    language: String? = null,
+    country: String? = null,
 ) {
     val shuffleAction = onShuffleClick?.let { onClick ->
         DetailSecondaryAction(
@@ -306,6 +309,7 @@ fun DetailActions(
             onPlayClick = onPlayClick,
             onPlayLongClick = onPlayLongClick,
         )
+        if (missingPlan == null && playEnabled) PicturePromised(language, country)
         if (missingPlan != null) PlanState.Hint(missingPlan, Modifier.widthIn(max = if (isTablet) 520.dp else 420.dp))
     }
 }
