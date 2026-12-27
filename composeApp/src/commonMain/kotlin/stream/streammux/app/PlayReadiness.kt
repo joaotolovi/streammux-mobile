@@ -23,6 +23,7 @@ import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.smx_play_waiting
 import org.jetbrains.compose.resources.stringResource
 import stream.streammux.app.title.BehindChoice
+import stream.streammux.app.title.LightStart
 import stream.streammux.app.title.OpenTitle
 
 /** Play never stays locked: past this, a press opens the search's own screen. */
@@ -53,7 +54,7 @@ internal object PlayReadiness {
         val active = LocalScreenActive.current
         DisposableEffect(active, videoId, BehindChoice.chosen) {
             if (active && videoId != null) OpenTitle.enter(parentMetaId, videoId, stoppedAtMs)
-            onDispose { OpenTitle.leave() }
+            onDispose { if (active && videoId != null) OpenTitle.leave(videoId) }
         }
         LaunchedEffect(active, type, videoId, season, episode) {
             if (!active || videoId == null) return@LaunchedEffect
@@ -83,7 +84,9 @@ internal object PlayReadiness {
     /** Whether the page on screen is still waiting for its stream. */
     @Composable
     fun isWaiting(): Boolean = StreamMuxConfig.ENABLED && LocalScreenActive.current &&
-        searching.collectAsStateWithLifecycle().value != null
+        searching.collectAsStateWithLifecycle().value != null &&
+        // The light version is here, and Play starts with it.
+        !(OpenTitle.preview.collectAsStateWithLifecycle().value != null && LightStart.possible())
 
     @Composable
     fun label(): String = stringResource(Res.string.smx_play_waiting)

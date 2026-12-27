@@ -65,6 +65,7 @@ import stream.streammux.app.title.FootBlurs
 import stream.streammux.app.title.TitleName
 import stream.streammux.app.title.footBlur
 import stream.streammux.app.title.sharpest
+import stream.streammux.app.title.BehindSurface
 
 @Composable
 fun DetailHero(
@@ -188,7 +189,7 @@ fun DetailHero(
                         )
                     }
                     if (heroTrailerSourceUrl != null) {
-                        HeroTrailerPlayerSurface(
+                        BehindSurface(
                             sourceUrl = heroTrailerSourceUrl,
                             sourceAudioUrl = heroTrailerSourceAudioUrl,
                             playWhenReady = heroTrailerPlayWhenReady(),

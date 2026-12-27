@@ -2219,6 +2219,8 @@ internal fun MainAppContent(
                     .zIndex(15f),
             )
 
+            stream.streammux.app.title.LightLayer(onBack = { navController.popBackStack() }, modifier = Modifier.zIndex(19f))
+
             NuvioToastHost(
                 modifier = Modifier
                     .align(Alignment.TopCenter)

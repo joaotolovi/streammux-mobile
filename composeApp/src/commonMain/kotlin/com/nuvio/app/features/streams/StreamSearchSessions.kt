@@ -144,6 +144,7 @@ internal object StreamSearchSessions {
             } else {
                 sessions[key]?.let { existing ->
                     log.d { "Joining source search for ${key.type} ${key.videoId}" }
+                    if (existing.job?.isCompleted == true) stream.streammux.app.title.OpenTitle.again(targets.videoId)
                     return@withLock existing
                 }
             }

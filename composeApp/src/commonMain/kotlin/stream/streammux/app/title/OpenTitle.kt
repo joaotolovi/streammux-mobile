@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -43,51 +44,77 @@ internal object BehindChoice {
     fun now(): Behind = if (network()?.metered != false) Behind.NOTHING else chosen
 }
 
-/** A piece of the title [metaId], ready to play once. */
-internal data class TitlePreview(val metaId: String, val url: String)
+/** The light version of [videoId], in the main language of the profile, from its second at [atMs] on. */
+internal data class TitlePreview(val metaId: String, val videoId: String, val url: String, val atMs: Long)
 
 /**
- * The one connection a title's page has with StreamMux. It asks once for the title's sources; the
- * answer brings a piece of the film as soon as one source opened, then the stream that Play opens.
+ * The one connection a title has with StreamMux, from its page or from the press on Play until the
+ * film plays. It asks once for the title's sources; the answer brings its light version as soon as
+ * one source opened, then the stream of the film.
  */
 internal object OpenTitle {
     private class Page(val metaId: String, val videoId: String, val stoppedAtMs: Long) {
         var line: Job? = null
         var answered = false
-        var left = false
+        var screens = 0
+        var closed = false
     }
+
+    /** The screens of one title follow each other within this. */
+    const val SETTLE_MS = 600L
+    /** Past the first black pictures. */
+    private const val START_MS = 5_000L
 
     // Everything here runs on the main thread.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val shown = MutableStateFlow<TitlePreview?>(null)
+    private val without = MutableStateFlow<String?>(null)
     private var page: Page? = null
     private val asked = LinkedHashMap<String, String>()
 
     val preview: StateFlow<TitlePreview?> = shown
+    /** The title that has no light version in the profile's main language. */
+    val none: StateFlow<String?> = without
 
-    /** The page of [metaId] is on the screen, and Play would open [videoId] from [stoppedAtMs]. */
+    /** A screen of [metaId] is here, and its Play opens [videoId] from [stoppedAtMs]. */
     fun enter(metaId: String, videoId: String, stoppedAtMs: Long) {
-        leave()
-        page = Page(metaId, videoId, stoppedAtMs)
+        val open = page?.takeIf { it.videoId == videoId } ?: run {
+            page?.let { close(it.videoId) }
+            Page(metaId, videoId, stoppedAtMs).also { page = it; without.value = null }
+        }
+        open.screens++
     }
 
-    /** The page closed or the player opened: the source of the preview is let go. The search Play waits for goes on. */
-    fun leave() {
-        val open = page ?: return
-        open.left = true
+    /** The screen closed. The next one of the same title may be about to open. */
+    fun leave(videoId: String) {
+        val open = page?.takeIf { it.videoId == videoId } ?: return
+        open.screens--
+        scope.launch {
+            delay(SETTLE_MS)
+            if (page === open && open.screens <= 0 && !LightStart.takes(videoId)) close(videoId)
+        }
+    }
+
+    /** The source of the light version is let go. The search Play waits for goes on. */
+    fun close(videoId: String) {
+        val open = page?.takeIf { it.videoId == videoId } ?: return
+        open.closed = true
         if (open.answered) open.line?.cancel()
         page = null
         shown.value = null
+        LightStart.gone()
     }
 
-    /** StreamMux's answer to [streamUrl] over the page's connection; null when no page asks or it could not be had this way. */
+    /** StreamMux's answer to [streamUrl] over the title's connection; null when no screen asks or it could not be had this way. */
     suspend fun streams(streamUrl: String, videoId: String): String? {
         if (!StreamMux.serves(streamUrl)) return null
         val answer = CompletableDeferred<String?>()
         val line = scope.launch {
+            val open = page?.takeIf { it.videoId == videoId && it.line == null }
             try {
-                val open = page?.takeIf { it.videoId == videoId && it.line == null } ?: return@launch
-                val url = addressOf(streamUrl, preview = BehindChoice.now() == Behind.FILM, atMs = open.stoppedAtMs) ?: return@launch
+                if (open == null) return@launch
+                val light = BehindChoice.now() == Behind.FILM || (BehindChoice.now() != Behind.NOTHING || LightStart.takes(videoId)) && LightStart.possible()
+                val url = addressOf(streamUrl, preview = light, atMs = maxOf(START_MS, open.stoppedAtMs)) ?: return@launch
                 open.line = coroutineContext[Job]
                 asked.remove(videoId)
                 asked[videoId] = streamUrl
@@ -99,6 +126,7 @@ internal object OpenTitle {
                 // Lost: whoever still waits asks the ordinary way.
             } finally {
                 answer.complete(null)
+                if (open != null && page === open && shown.value == null) without.value = videoId
             }
         }
         try {
@@ -109,27 +137,38 @@ internal object OpenTitle {
         }
     }
 
-    /** The page opens again with the answer still at hand: only its piece of the film is asked for. */
+    /** The title opens again with the answer still at hand: only its light version is asked for. */
     fun again(videoId: String) {
-        if (BehindChoice.now() != Behind.FILM || page?.line != null) return
-        val streamUrl = asked[videoId] ?: return
-        scope.launch { streams(streamUrl, videoId) }
+        scope.launch {
+            if (BehindChoice.now() == Behind.NOTHING && !LightStart.takes(videoId) || page?.line != null) return@launch
+            asked[videoId]?.let { streams(it, videoId) }
+        }
     }
 
     private fun heard(event: String, data: String, open: Page, answer: CompletableDeferred<String?>): Boolean {
         when (event) {
-            "preview" -> if (!open.left) {
-                Json.parseToJsonElement(data).jsonObject["url"]?.jsonPrimitive?.content
-                    ?.let { shown.value = TitlePreview(open.metaId, it) }
+            "preview" -> if (!open.closed) {
+                val light = lightOf(data, open)
+                if (light != null) shown.value = light else without.value = open.videoId
             }
+            "nopreview" -> if (!open.closed) without.value = open.videoId
             "streams" -> {
                 answer.complete(data)
                 open.answered = true
-                return !open.left
+                return !open.closed
             }
             "error" -> return false
         }
         return true
+    }
+
+    /** An older StreamMux may offer another language: that is no light version. */
+    private fun lightOf(data: String, open: Page): TitlePreview? {
+        val said = Json.parseToJsonElement(data).jsonObject
+        fun text(name: String) = said[name]?.jsonPrimitive?.content
+        if (text("dubbed") != "true") return null
+        val atMs = text("atMs")?.toLongOrNull() ?: (text("at")?.toLongOrNull() ?: 0L) * 1000L
+        return text("url")?.let { TitlePreview(open.metaId, open.videoId, it, atMs) }
     }
 
     /** ".../stream/movie/tt1.json" becomes ".../open/movie/tt1.json". */
@@ -142,6 +181,8 @@ internal object OpenTitle {
         return URLBuilder(url).apply {
             encodedPathSegments = parts
             if (preview) parameters["preview"] = "1"
+            // In the main language of the profile, or none.
+            if (preview) parameters["voice"] = "main"
             if (preview && atMs >= 1_000L) parameters["at"] = (atMs / 1000L).toString()
         }.buildString()
     }

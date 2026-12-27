@@ -9,11 +9,14 @@ import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.trailer.TrailerPlaybackSource
 import io.ktor.http.encodeURLPathPart
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -58,12 +61,19 @@ internal fun splitAhead(audioUrl: String): Pair<String, Long> =
 
 private const val AHEAD = "#ahead="
 
+@OptIn(ExperimentalCoroutinesApi::class)
 /** What plays behind [meta]'s page. [listed] resolves the trailer the page already knows. */
 internal fun videosBehind(meta: MetaDetails, listed: suspend () -> TrailerPlaybackSource?): Flow<TrailerPlaybackSource> = when (BehindChoice.now()) {
-    Behind.FILM -> OpenTitle.preview.filterNotNull().filter { it.metaId == meta.id }.map { TrailerPlaybackSource(videoUrl = it.url) }
-    Behind.TRAILER -> flow { (findTrailer(meta.wanted()) ?: listed())?.let { emit(it) } }
+    Behind.FILM -> merge(
+        OpenTitle.preview.filterNotNull().filter { it.metaId == meta.id }.map { it.url },
+        // No light version in the profile's main language: the trailer plays instead.
+        OpenTitle.none.filterNotNull().map { null },
+    ).transformLatest { url -> (if (url != null) TrailerPlaybackSource(videoUrl = url) else trailerOf(meta, listed))?.let { emit(it) } }
+    Behind.TRAILER -> flow { trailerOf(meta, listed)?.let { emit(it) } }
     Behind.NOTHING -> flow { }
 }
+
+private suspend fun trailerOf(meta: MetaDetails, listed: suspend () -> TrailerPlaybackSource?) = findTrailer(meta.wanted()) ?: listed()
 
 private fun MetaDetails.wanted(): WantedTrailer {
     val year = releaseInfo?.take(4)?.toIntOrNull()

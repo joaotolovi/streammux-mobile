@@ -1,5 +1,6 @@
 package com.nuvio.app.features.player
 
+import stream.streammux.app.title.LightStart
 import com.nuvio.app.features.player.skip.creditsStartSeconds
 import androidx.compose.runtime.setValue
 import com.nuvio.app.features.tracking.TrackingScrobbleCoordinator
@@ -252,7 +253,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                     externalSubtitles = externalSubtitles,
                     streamType = activeStreamType,
                     modifier = videoModifier,
-                    playWhenReady = shouldPlay,
+                    playWhenReady = shouldPlay && !LightStart.held,
                     initialPositionMs = activeInitialPositionMs.takeIf { it > 0L },
                     initialProgressFraction = activeInitialProgressFraction,
                     initialPositionRequestKey = initialPositionRequestKey,
@@ -269,7 +270,9 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                             playerControllerSourceUrl = activeSourceUrl
                         }
                     },
-                    onSnapshot = { snapshot ->
+                    onSnapshot = { said ->
+                        val snapshot = LightStart.heard(activeVideoId, said) { playerController?.seekTo(it) }
+                        if (LightStart.held) reachedPosition.onSeek(snapshot.positionMs)
                         if (!active.value || !updatePlaybackSnapshot(snapshot, playbackKey)) return@PlatformPlayerSurface
                         refreshAudioTracksIfChanged()
                         if (!snapshot.isLoading) initialLoadCompleted = true
@@ -300,6 +303,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                         }
                         errorMessage = message
                         if (message != null) {
+                            LightStart.failed()
                             scrubbingPositionMs = null
                             controlsVisible = !playerControlsLocked
                             removeFailedStreamFromCache()

@@ -27,10 +27,12 @@ import com.nuvio.app.features.debrid.DirectDebridPlayableResult
 import com.nuvio.app.features.debrid.DirectDebridPlaybackResolver
 import com.nuvio.app.features.debrid.toastMessage
 import com.nuvio.app.features.details.MetaDetailsRepository
+import com.nuvio.app.features.details.parseRuntimeMinutes
 import com.nuvio.app.features.p2p.P2pConsentDialog
 import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.features.player.PlayerLaunch
 import com.nuvio.app.features.player.PlayerLaunchStore
+import com.nuvio.app.features.player.PlayerPlaybackSnapshot
 import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.player.SubtitleRequestExtras
 import com.nuvio.app.features.player.resolveContentLanguage
@@ -42,6 +44,7 @@ import com.nuvio.app.features.usenet.BUILT_IN_USENET_GROUP_ID
 import com.nuvio.app.features.usenet.UsenetPlayback
 import com.nuvio.app.features.streams.StreamBehaviorHints
 import com.nuvio.app.features.streams.StreamItem
+import com.nuvio.app.features.streams.StreamLaunch
 import com.nuvio.app.features.streams.StreamLaunchStore
 import com.nuvio.app.features.streams.StreamLinkCacheRepository
 import com.nuvio.app.features.streams.StreamsRepository
@@ -50,6 +53,7 @@ import com.nuvio.app.features.streams.shouldShowAutoPlayLoading
 import com.nuvio.app.features.streams.shouldUseLandscapeAutoPlayLoading
 import com.nuvio.app.features.streams.StreamsUiState
 import com.nuvio.app.features.streams.YouTubeStreamResolver
+import com.nuvio.app.features.watchprogress.WatchProgressPlaybackSession
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.navigation.*
 import kotlinx.coroutines.CancellationException
@@ -64,6 +68,23 @@ import com.nuvio.app.features.party.partyMediaKey
 import com.nuvio.app.features.streams.LocalSharedStream
 import com.nuvio.app.features.streams.LocalStreamHighlight
 import com.nuvio.app.features.streams.SharedStream
+
+private fun StreamLaunch.playbackSession(videoId: String) = WatchProgressPlaybackSession(
+    profileId = profileId,
+    contentType = type,
+    parentMetaId = parentMetaId ?: videoId,
+    parentMetaType = parentMetaType ?: type,
+    videoId = videoId,
+    title = title,
+    logo = logo,
+    poster = poster,
+    background = background,
+    seasonNumber = seasonNumber,
+    episodeNumber = episodeNumber,
+    episodeTitle = episodeTitle,
+    episodeThumbnail = episodeThumbnail,
+    pauseDescription = pauseDescription,
+)
 
 private data class PendingP2pStreamOpen(
     val stream: StreamItem,
@@ -712,6 +733,21 @@ internal fun StreamDestination(
         navController.navigate(PlayerRoute(launchId = launchId, title = playerLaunch.title)) {
             popUpTo<StreamRoute> { inclusive = true }
         }
+    }
+
+    stream.streammux.app.title.LightStart.Expect(
+        metaId = launch.parentMetaId ?: effectiveVideoId,
+        videoId = effectiveVideoId.takeIf { hasResolvedVideoId },
+        stoppedAtMs = launch.resumePositionMs ?: 0L,
+        // A place known only as a share of the film has no second to start at.
+        wanted = !launch.manualSelection && ((launch.resumePositionMs ?: 0L) > 0L || (launch.resumeProgressFraction ?: 0f) <= 0f),
+    ) { positionMs ->
+        val runtime = MetaDetailsRepository.peek(launch.parentMetaType ?: launch.type, launch.parentMetaId ?: effectiveVideoId)
+            ?.let { meta -> meta.videos.firstOrNull { it.id == effectiveVideoId }?.runtime ?: parseRuntimeMinutes(meta.runtime) }
+        WatchProgressRepository.upsertPlaybackProgress(
+            session = launch.playbackSession(effectiveVideoId),
+            snapshot = PlayerPlaybackSnapshot(isLoading = false, positionMs = positionMs, durationMs = (runtime ?: 0) * 60_000L),
+        )
     }
 
     if (!hasResolvedVideoId) {

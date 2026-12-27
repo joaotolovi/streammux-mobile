@@ -29,6 +29,7 @@ import stream.streammux.app.StreamMux
 actual object AddonStorage {
     private const val addonUrlsKey = "installed_manifest_urls"
     private const val addonEnabledStatesKey = "installed_manifest_enabled_states"
+    private const val pendingEditsKey = "pending_addon_edits"
 
     actual fun loadInstalledAddonUrls(profileId: Int): List<String> =
         NSUserDefaults.standardUserDefaults
@@ -62,6 +63,13 @@ actual object AddonStorage {
             payload,
             forKey = "${addonEnabledStatesKey}_$profileId",
         )
+    }
+
+    actual fun loadPendingEdits(profileId: Int): String? =
+        NSUserDefaults.standardUserDefaults.stringForKey("${pendingEditsKey}_$profileId")
+
+    actual fun savePendingEdits(profileId: Int, payload: String?) {
+        NSUserDefaults.standardUserDefaults.setObject(payload, forKey = "${pendingEditsKey}_$profileId")
     }
 }
 

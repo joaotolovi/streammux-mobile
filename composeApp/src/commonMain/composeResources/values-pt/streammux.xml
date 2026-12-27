@@ -16,6 +16,7 @@
     <string name="smx_signin_submit">Entrar</string>
     <string name="smx_signin_cancel">Cancelar</string>
     <string name="smx_signin_create">Não tem conta? Crie a sua</string>
+    <string name="smx_light_preparing">Preparando a melhor qualidade…</string>
     <string name="smx_play_waiting">Buscando o stream…</string>
     <string name="smx_plan_missing">Sem plano ativo</string>
     <string name="smx_plan_missing_hint">Ative seu plano em streammux.stream para assistir.</string>
@@ -39,6 +40,6 @@
     <string name="smx_behind">Ao abrir um título</string>
     <string name="smx_behind_sub">Toca sozinho no fundo da página, sem som. Nunca nos dados móveis.</string>
     <string name="smx_behind_trailer">Trailer</string>
-    <string name="smx_behind_film">Prévia do filme</string>
+    <string name="smx_behind_film">Filme</string>
     <string name="smx_behind_nothing">Desativado</string>
 </resources>

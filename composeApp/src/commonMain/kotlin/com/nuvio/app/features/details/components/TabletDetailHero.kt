@@ -73,6 +73,7 @@ import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import stream.streammux.app.StreamMuxConfig
 import stream.streammux.app.title.TitleName
 import stream.streammux.app.title.sharpest
+import stream.streammux.app.title.BehindSurface
 
 @Composable
 fun TabletDetailBackdrop(
@@ -206,7 +207,7 @@ private fun BackdropArtwork(
         }
 
         if (heroTrailerSourceUrl != null) {
-            HeroTrailerPlayerSurface(
+            BehindSurface(
                 sourceUrl = heroTrailerSourceUrl,
                 sourceAudioUrl = heroTrailerSourceAudioUrl,
                 playWhenReady = heroTrailerPlayWhenReady(),

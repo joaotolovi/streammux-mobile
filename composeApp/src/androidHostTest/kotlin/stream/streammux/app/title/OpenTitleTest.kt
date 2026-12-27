@@ -10,12 +10,12 @@ class OpenTitleTest {
     @Test
     fun `the page asks the same question at another address`() {
         assertEquals(
-            "https://api.example/stremio/u/p/open/series/tt1:1:4.json?preview=1",
+            "https://api.example/stremio/u/p/open/series/tt1:1:4.json?preview=1&voice=main",
             OpenTitle.addressOf("https://api.example/stremio/u/p/stream/series/tt1:1:4.json", preview = true)
         )
         assertEquals("https://api.example/managed/a/b/open/movie/tt1.json", OpenTitle.addressOf("https://api.example/managed/a/b/stream/movie/tt1.json", preview = false))
         assertNull(OpenTitle.addressOf("https://api.example/stream", preview = true))
-        assertEquals("https://api.example/open/movie/tt1.json?preview=1&at=754", OpenTitle.addressOf("https://api.example/stream/movie/tt1.json", preview = true, atMs = 754_900L))
+        assertEquals("https://api.example/open/movie/tt1.json?preview=1&voice=main&at=754", OpenTitle.addressOf("https://api.example/stream/movie/tt1.json", preview = true, atMs = 754_900L))
     }
 
     @Test

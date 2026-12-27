@@ -1369,7 +1369,10 @@ object WatchProgressRepository {
     ) {
         val targetProfileId = session.profileId
         val positionMs = snapshot.positionMs.coerceAtLeast(0L)
-        val durationMs = snapshot.durationMs.coerceAtLeast(0L)
+        // A film left before it loaded has told no length: the one known stays.
+        val durationMs = snapshot.durationMs.takeIf { it > 0L }
+            ?: progressForVideo(session.videoId, session.parentMetaId, session.seasonNumber, session.episodeNumber)?.durationMs?.takeIf { it > 0L && !snapshot.isEnded }
+            ?: 0L
         // The credits marker says where the content really ends, and the tracker reads the same number
         // for the same release, so the local state cannot call a playback finished before it.
         val completionFraction = listOfNotNull(

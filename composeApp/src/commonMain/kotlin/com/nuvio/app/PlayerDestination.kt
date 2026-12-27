@@ -3,6 +3,7 @@ package com.nuvio.app
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -16,6 +17,7 @@ import com.nuvio.app.features.player.PlayerScreen
 import com.nuvio.app.features.watchprogress.ResumePromptRepository
 import com.nuvio.app.navigation.NuvioNavigator
 import com.nuvio.app.navigation.PlayerRoute
+import stream.streammux.app.title.LightStart
 
 @Composable
 internal fun PlayerDestination(
@@ -38,6 +40,8 @@ internal fun PlayerDestination(
         Box(modifier = Modifier.fillMaxSize())
         return
     }
+    val lightStart = remember(route.launchId) { LightStart.filmStart(launch.videoId) }
+    DisposableEffect(launch.videoId) { onDispose { LightStart.left(launch.videoId) } }
     LaunchedEffect(launch.videoId) {
         launch.videoId?.let { ResumePromptRepository.markPlayerEntered(it) }
     }
@@ -71,8 +75,8 @@ internal fun PlayerDestination(
         torrentFileIdx = launch.torrentFileIdx,
         torrentFilename = launch.torrentFilename,
         torrentTrackers = launch.torrentTrackers,
-        initialPositionMs = launch.initialPositionMs,
-        initialProgressFraction = launch.initialProgressFraction,
+        initialPositionMs = lightStart ?: launch.initialPositionMs,
+        initialProgressFraction = launch.initialProgressFraction.takeIf { lightStart == null },
         contentLanguage = launch.contentLanguage,
         subtitleExtras = launch.subtitleExtras,
         launchId = route.launchId,
